@@ -1,0 +1,377 @@
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:snag_flutter/snag_flutter.dart';
+import 'package:snag_flutter/src/messages.g.dart';
+
+/// Records every call to the native bridge and answers with canned values.
+class FakeHost implements SnagHostApi {
+  final calls = <String, List<Object?>>{};
+  UserData user = UserData(id: 'eu_1', anonymous: true, attributes: {});
+  CancelFlowResultData cancelResult = CancelFlowResultData.proceededToCancel;
+  PlatformException? failNext;
+  ReferralInfoData? info;
+  ReferralClaimResultData? claimResult;
+
+  @override
+  dynamic noSuchMethod(Invocation i) {
+    final name = i.memberName.toString().replaceAll(RegExp(r'Symbol\("|"\)'), '');
+    calls[name] = i.positionalArguments;
+    final fail = failNext;
+    failNext = null;
+    if (fail != null) return Future<Never>.error(fail);
+    return switch (name) {
+      'identify' || 'setTraits' => Future.value(user),
+      'currentUser' => Future<UserData?>.value(user),
+      'presentCancelFlow' => Future.value(cancelResult),
+      'redeemOffer' || 'isConfigured' || 'handleNotification' || 'handleRemoteMessage' => Future.value(true),
+      'unreadCount' => Future.value(3),
+      'appAccountToken' => Future<String?>.value('tok'),
+      'nativeSdkVersion' => Future.value('0.1.0'),
+      'referralInfo' => Future.value(info!),
+      'claimReferral' => Future.value(claimResult!),
+      'handleReferralLink' => Future.value((i.positionalArguments[0] as String).contains('snag')),
+      'redeemReferralReward' => Future.value(true),
+      _ => Future<void>.value(),
+    };
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late FakeHost host;
+
+  setUp(() {
+    Snag.debugReset();
+    host = FakeHost();
+    Snag.debugSetHostApi(host);
+  });
+
+  test('configure rejects secret keys before touching native code', () async {
+    expect(() => Snag.configure('sk_live_123'), throwsArgumentError);
+    expect(host.calls, isEmpty);
+  });
+
+  test('configure passes options and registers handler flags', () async {
+    await Snag.configure('pk_test_1', options: const SnagOptions(apiUrl: 'http://10.0.2.2:8010', flushInterval: Duration(seconds: 5), logLevel: SnagLogLevel.debug));
+    final opts = host.calls['configure']![1] as OptionsData;
+    expect(host.calls['configure']![0], 'pk_test_1');
+    expect(opts.apiUrl, 'http://10.0.2.2:8010');
+    expect(opts.flushIntervalSeconds, 5);
+    expect(opts.logLevel, LogLevelData.debug);
+    expect(opts.observePurchases, isTrue);
+    expect(opts.autoCapture, isTrue);
+    expect(host.calls['setHandlers'], [false, false, false, false, false]);
+  });
+
+  test('autoCapture can be turned off', () async {
+    await Snag.configure('pk_test_1', options: const SnagOptions(autoCapture: false));
+    expect((host.calls['configure']![1] as OptionsData).autoCapture, isFalse);
+  });
+
+  test('product analytics calls reach native with their arguments', () async {
+    Snag.screen('Home');
+    expect(host.calls['screen'], ['Home', <String, Object?>{}]);
+    Snag.screen('Settings', {'tab': 'billing'});
+    expect(host.calls['screen'], ['Settings', {'tab': 'billing'}]);
+    Snag.onboardingStep('pick_goal', index: 2);
+    expect(host.calls['onboardingStep'], ['pick_goal', 2]);
+    Snag.onboardingCompleted();
+    expect(host.calls['onboardingCompleted'], isEmpty);
+    Snag.paywallViewed('main', placement: 'onboarding');
+    expect(host.calls['paywallViewed'], ['main', 'onboarding']);
+    Snag.paywallViewed('other');
+    expect(host.calls['paywallViewed'], ['other', null]);
+    Snag.paywallClosed('main', SnagPaywallOutcome.purchased, productId: 'pro_annual', placement: 'onboarding');
+    expect(host.calls['paywallClosed'], ['main', PaywallOutcomeData.purchased, 'pro_annual', 'onboarding']);
+    Snag.paywallClosed('other', SnagPaywallOutcome.restored);
+    expect(host.calls['paywallClosed'], ['other', PaywallOutcomeData.restored, null, null]);
+    Snag.purchaseRestored(productId: 'pro_annual');
+    expect(host.calls['purchaseRestored'], ['pro_annual']);
+    Snag.purchaseRestored();
+    expect(host.calls['purchaseRestored'], [null]);
+  });
+
+  test('product analytics calls never throw', () async {
+    host.failNext = PlatformException(code: 'not_configured');
+    Snag.screen('Home');
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['screen'], ['Home', <String, Object?>{}]);
+  });
+
+  test('setAttribution forwards the wire provider and the payload', () async {
+    final data = {'af_status': 'Non-organic', 'media_source': 'Facebook Ads', 'campaign_id': '123', 'is_first_launch': true};
+    Snag.setAttribution(data, provider: SnagAttributionProvider.appsFlyer);
+    expect(host.calls['setAttribution'], [data, 'appsflyer']);
+    Snag.setAttribution({'network': 'meta'}, provider: SnagAttributionProvider.custom);
+    expect(host.calls['setAttribution']![1], 'custom');
+    expect(SnagAttributionProvider.values.map((p) => p.wireValue), ['appsflyer', 'adjust', 'branch', 'custom']);
+  });
+
+  test('setAttribution makes the payload channel-safe', () async {
+    final when = DateTime.utc(2026, 1, 2, 3, 4, 5);
+    Snag.setAttribution({
+      'click_time': when,
+      'score': double.nan,
+      'nested': {1: when, 'list': [when, 2, null]},
+      'uri': Uri.parse('https://example.com/x'),
+    }, provider: SnagAttributionProvider.branch);
+    final sent = host.calls['setAttribution']![0] as Map<String, Object?>;
+    expect(host.calls['setAttribution']![1], 'branch');
+    expect(sent, {
+      'click_time': '2026-01-02T03:04:05.000Z',
+      'score': null,
+      'nested': {'1': '2026-01-02T03:04:05.000Z', 'list': ['2026-01-02T03:04:05.000Z', 2, null]},
+      'uri': 'https://example.com/x',
+    });
+  });
+
+  test('setAttribution never throws', () async {
+    host.failNext = PlatformException(code: 'not_configured');
+    Snag.setAttribution({'network': 'tiktok'}, provider: SnagAttributionProvider.custom);
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['setAttribution'], [{'network': 'tiktok'}, 'custom']);
+  });
+
+  test('every paywall outcome maps to the bridge enum by name', () {
+    for (final o in SnagPaywallOutcome.values) {
+      expect(PaywallOutcomeData.values[o.index].name, o.name);
+    }
+  });
+
+  test('identify sends traits and returns the user', () async {
+    host.user = UserData(id: 'eu_2', userId: 'u_9', anonymous: false, email: 'a@b.co', attributes: {'plan': 'annual'}, appAccountToken: 'tok');
+    final user = await Snag.identify('u_9', userHash: 'h', traits: const SnagTraits(email: 'a@b.co', attributes: {'plan': 'annual', 'streak': 4}));
+    final traits = host.calls['identify']![2] as TraitsData;
+    expect(host.calls['identify']![0], 'u_9');
+    expect(host.calls['identify']![1], 'h');
+    expect(traits.email, 'a@b.co');
+    expect(traits.attributes, {'plan': 'annual', 'streak': 4});
+    expect(user.userId, 'u_9');
+    expect(user.anonymous, isFalse);
+    expect(user.attributes['plan'], 'annual');
+    expect(user.appAccountToken, 'tok');
+  });
+
+  test('native errors surface as PlatformException', () async {
+    host.failNext = PlatformException(code: 'network', message: 'offline');
+    await expectLater(Snag.identify('u'), throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'network')));
+  });
+
+  test('track and present calls never throw', () async {
+    host.failNext = PlatformException(code: 'not_configured');
+    Snag.track('session_completed', {'minutes': 10});
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['track'], ['session_completed', {'minutes': 10}]);
+    Snag.presentMessenger(conversationId: 'cv_1');
+    expect(host.calls['presentMessenger'], ['cv_1', false]);
+  });
+
+  test('cancel flow result maps to the public enum', () async {
+    host.cancelResult = CancelFlowResultData.saved;
+    expect(await Snag.presentCancelFlow(), SnagCancelFlowResult.saved);
+  });
+
+  test('theme is sent as ARGB', () async {
+    await Snag.setTheme(const SnagTheme(primary: Color(0xFF4F46E5), colorScheme: SnagColorScheme.dark));
+    final t = host.calls['setTheme']![0] as AppearanceData;
+    expect(t.primary, 0xFF4F46E5);
+    expect(t.onPrimary, 0xFFFFFFFF);
+    expect(t.colorScheme, 'dark');
+  });
+
+  test('setting a handler tells native which ones exist', () async {
+    Snag.onDeepLink = (_) {};
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['setHandlers'], [true, false, false, false, false]);
+    Snag.purchaseHandler = (_) async => true;
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['setHandlers'], [true, false, false, true, false]);
+    Snag.onDeepLink = null;
+    await Future<void>.delayed(Duration.zero);
+    expect(host.calls['setHandlers'], [false, false, false, true, false]);
+  });
+
+  group('referrals', () {
+    ReferralRewardData rewardData({String kind = 'offer_code', String status = 'ready'}) => ReferralRewardData(
+      id: 'rr_1',
+      role: 'invitee',
+      kind: kind,
+      label: '1 month free',
+      status: status,
+      code: 'ABC123',
+      redeemUrl: 'https://apps.apple.com/redeem?ctx=offercodes&code=ABC123',
+      createdAtMillis: DateTime.utc(2026, 12, 1, 10, 30).millisecondsSinceEpoch,
+    );
+
+    test('info maps every field', () async {
+      host.info = ReferralInfoData(
+        enabled: true,
+        code: 'ANNA42',
+        url: 'https://snag.cx/r/ANNA42',
+        shareText: 'Join me: https://snag.cx/r/ANNA42',
+        inviteeReward: ReferralRewardSummaryData(kind: 'offer_code', label: '1 month free'),
+        referrerReward: ReferralRewardSummaryData(kind: 'custom', label: '500 coins'),
+        invited: 3,
+        qualified: 1,
+        referredBy: 'BOB7',
+        rewards: [rewardData()],
+      );
+      final info = await Snag.referrals.info();
+      expect(info.enabled, isTrue);
+      expect(info.code, 'ANNA42');
+      expect(info.url, 'https://snag.cx/r/ANNA42');
+      expect(info.shareText, contains('ANNA42'));
+      expect(info.inviteeReward, const SnagReferralRewardSummary(kind: 'offer_code', label: '1 month free'));
+      expect(info.referrerReward.label, '500 coins');
+      expect(info.invited, 3);
+      expect(info.qualified, 1);
+      expect(info.referredBy, 'BOB7');
+      final r = info.rewards.single;
+      expect(r.id, 'rr_1');
+      expect(r.redeemUrl, startsWith('https://apps.apple.com/redeem'));
+      expect(r.createdAt, DateTime.utc(2026, 12, 1, 10, 30));
+      expect(r.createdAt.isUtc, isTrue);
+      expect(r.isRedeemable, isTrue);
+    });
+
+    test('rewards round-trip through the bridge model', () {
+      final r = SnagReferralReward.fromData(rewardData(kind: 'custom'));
+      final back = SnagReferralReward.fromData(r.toData());
+      expect(back, r);
+      expect(r.toData().createdAtMillis, rewardData().createdAtMillis);
+      expect(SnagReferralReward.fromData(rewardData(status: 'waiting_for_code')).isRedeemable, isFalse);
+      expect(SnagReferralReward.fromData(rewardData(status: 'redeemed')).isRedeemable, isFalse);
+    });
+
+    test('claim sends the code and source and maps the result', () async {
+      host.claimResult = ReferralClaimResultData(status: 'claimed', reward: rewardData());
+      final res = await Snag.referrals.claim('anna42');
+      expect(host.calls['claimReferral'], ['anna42', ReferralSourceData.manual]);
+      expect(res.isRejected, isFalse);
+      expect(res.reward!.code, 'ABC123');
+
+      host.claimResult = ReferralClaimResultData(status: 'rejected', rejectReason: 'self');
+      final rejected = await Snag.referrals.claim('ANNA42', source: SnagReferralSource.link);
+      expect(host.calls['claimReferral'], ['ANNA42', ReferralSourceData.link]);
+      expect(rejected.isRejected, isTrue);
+      expect(rejected.rejectReason, 'self');
+      expect(rejected.reward, isNull);
+      for (final s in SnagReferralSource.values) {
+        expect(ReferralSourceData.values[s.index].name, s.name);
+      }
+    });
+
+    test('handle takes a Uri or a String and never throws on native errors', () async {
+      expect(await Snag.referrals.handle(Uri.parse('https://snag.cx/r/ANNA42')), isTrue);
+      expect(host.calls['handleReferralLink'], ['https://snag.cx/r/ANNA42']);
+      expect(await Snag.referrals.handle('myapp://referral?snag_ref=ANNA42'), isTrue);
+      expect(await Snag.referrals.handle('https://example.com/other'), isFalse);
+      host.failNext = PlatformException(code: 'not_configured');
+      expect(await Snag.referrals.handle('snag://referrals'), isFalse);
+      expect(() => Snag.referrals.handle(42), throwsArgumentError);
+    });
+
+    test('redeem, markShown, share and presentSheet reach native', () async {
+      final r = SnagReferralReward.fromData(rewardData());
+      expect(await Snag.referrals.redeem(r), isTrue);
+      expect((host.calls['redeemReferralReward']![0] as ReferralRewardData).id, 'rr_1');
+      Snag.referrals.markShown(r);
+      expect((host.calls['markReferralRewardShown']![0] as ReferralRewardData).status, 'ready');
+      Snag.referrals.share();
+      expect(host.calls['shareReferral'], isEmpty);
+      host.failNext = PlatformException(code: 'no_activity');
+      Snag.referrals.presentSheet();
+      await Future<void>.delayed(Duration.zero);
+      expect(host.calls['presentReferralSheet'], isEmpty);
+    });
+
+    test('setting onCustomReward tells native', () async {
+      Snag.referrals.onCustomReward = (_) => true;
+      await Future<void>.delayed(Duration.zero);
+      expect(host.calls['setHandlers'], [false, false, false, false, true]);
+      expect(Snag.referrals.onCustomReward, isNotNull);
+      Snag.referrals.onCustomReward = null;
+      await Future<void>.delayed(Duration.zero);
+      expect(host.calls['setHandlers'], [false, false, false, false, false]);
+    });
+  });
+
+  test('non-Snag notifications are not sent to native', () async {
+    expect(await Snag.handleNotification({'aps': {}}), isFalse);
+    expect(host.calls.containsKey('handleNotification'), isFalse);
+    expect(await Snag.handleNotification({'snag': '{"type":"reply"}'}), isTrue);
+  });
+
+  group('native → Dart', () {
+    setUp(() async => Snag.configure('pk_test_1'));
+
+    test('user and unread changes arrive on streams', () async {
+      final users = Snag.userChanges.first;
+      final counts = Snag.unreadCountChanges.first;
+      await _send('onUserChange', [UserData(id: 'eu_5', anonymous: true, attributes: {})]);
+      await _send('onUnreadCountChange', [7]);
+      expect((await users).id, 'eu_5');
+      expect(await counts, 7);
+    });
+
+    test('deep links and paywall requests reach Dart handlers', () async {
+      String? link;
+      String? placement = 'unset';
+      Snag.onDeepLink = (url) => link = url;
+      Snag.onPaywallRequested = (p) => placement = p;
+      await _send('onDeepLink', ['myapp://plans']);
+      await _send('onPaywallRequested', [null]);
+      expect(link, 'myapp://plans');
+      expect(placement, isNull);
+    });
+
+    test('purchase asks the Dart handler and returns its answer', () async {
+      SnagOfferPurchase? got;
+      Snag.purchaseHandler = (p) async {
+        got = p;
+        return true;
+      };
+      final reply = await _send('purchase', [
+        OfferPurchaseData(
+          offer: OfferData(id: 'of_1', key: 'annual_save50', title: '', body: '', cta: '', price: '', was: '', productId: 'annual', iosOfferId: 'save50', androidOfferId: '', androidBasePlanId: '', offerType: 'promotional'),
+          accountToken: 'tok',
+        ),
+      ]);
+      expect(reply, true);
+      expect(got!.offer.key, 'annual_save50');
+      expect(got!.accountToken, 'tok');
+    });
+
+    test('custom referral rewards ask the Dart handler (sync or async) and return its answer', () async {
+      final reward = ReferralRewardData(id: 'rr_9', role: 'referrer', kind: 'custom', label: '500 coins', status: 'ready',
+          value: '500', createdAtMillis: 0);
+      expect(await _send('onCustomReward', [reward]), false); // no handler
+      SnagReferralReward? got;
+      Snag.referrals.onCustomReward = (r) {
+        got = r;
+        return true;
+      };
+      expect(await _send('onCustomReward', [reward]), true);
+      expect(got!.value, '500');
+      expect(got!.createdAt, DateTime.utc(1970));
+      Snag.referrals.onCustomReward = (r) async => false;
+      expect(await _send('onCustomReward', [reward]), false);
+      Snag.referrals.onCustomReward = (r) => throw StateError('boom');
+      expect(await _send('onCustomReward', [reward]), false);
+    });
+  });
+}
+
+/// Delivers a native → Dart call through the generated channel handlers, as the platform side would.
+Future<Object?> _send(String method, List<Object?> args) async {
+  const codec = SnagHostApi.pigeonChannelCodec;
+  ByteData? reply;
+  await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+    'dev.flutter.pigeon.snag_flutter.SnagFlutterApi.$method',
+    codec.encodeMessage(args),
+    (data) => reply = data,
+  );
+  final decoded = codec.decodeMessage(reply) as List<Object?>?;
+  return decoded == null || decoded.isEmpty ? null : decoded.first;
+}
