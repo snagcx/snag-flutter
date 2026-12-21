@@ -260,6 +260,11 @@ abstract class SnagHostApi {
   /// `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries.
   void setAttribution(Map<String, Object?> data, String provider);
 
+  /// `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
+  /// `precision` is the wire value: estimated, publisher_provided, precise or unknown.
+  void trackAdRevenue(String value, String currency, String precision, String network, String format,
+      String? adUnitId, String? placement);
+
   /// Android: FCM registration token. iOS: APNs device token as hex.
   void setPushToken(String token);
   bool isSnagNotification(Map<String, Object?> data);

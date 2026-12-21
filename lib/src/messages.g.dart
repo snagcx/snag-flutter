@@ -1458,6 +1458,25 @@ class SnagHostApi {
     ;
   }
 
+  /// `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
+  /// `precision` is the wire value: estimated, publisher_provided, precise or unknown.
+  Future<void> trackAdRevenue(String value, String currency, String precision, String network, String format, String? adUnitId, String? placement) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.trackAdRevenue$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[value, currency, precision, network, format, adUnitId, placement]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Android: FCM registration token. iOS: APNs device token as hex.
   Future<void> setPushToken(String token) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.setPushToken$pigeonVar_messageChannelSuffix';

@@ -118,6 +118,24 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
         Snag.setAttribution(payload, provider: p)
     }
 
+    // MARK: Ad revenue
+
+    func trackAdRevenue(value: String, currency: String, precision: String, network: String, format: String,
+                        adUnitId: String?, placement: String?) throws {
+        guard let amount = Decimal(string: value, locale: Locale(identifier: "en_US_POSIX")) else {
+            throw PigeonError(code: "invalid_value", message: "Couldn't read ad revenue value '\(value)'", details: nil)
+        }
+        let p: AdRevenuePrecision
+        switch precision {
+        case "estimated": p = .estimated
+        case "publisher_provided": p = .publisherProvided
+        case "precise": p = .precise
+        default: p = .unknown
+        }
+        Snag.trackAdRevenue(value: amount, currency: currency, precision: p, network: network, format: format,
+                            adUnitId: adUnitId, placement: placement)
+    }
+
     // MARK: Push
 
     func setPushToken(token: String) throws {

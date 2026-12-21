@@ -178,6 +178,137 @@ abstract final class Snag {
     return v.toString();
   }
 
+  // --- ad revenue -------------------------------------------------------------------------------------------
+
+  /// Records what one ad impression earned (reserved event `snag_ad_revenue`), so the dashboard shows ad revenue
+  /// next to subscriptions and in-app purchases. Call it from your ad SDK's paid event; for google_mobile_ads'
+  /// `onPaidEvent` (which gives micros) use [trackAdRevenueMicros].
+  ///
+  /// [value] is a [num] or a decimal [String] in major units of [currency] (e.g. `0.000123` USD); it's sent as a plain
+  /// decimal string (numbers rounded to 10 decimal places). [precision] is a [SnagAdRevenuePrecision], google_mobile_ads'
+  /// `PrecisionType`, or AdMob's number (0 unknown, 1 estimated, 2 publisher provided, 3 precise); default unknown.
+  /// [format] is `rewarded`, `interstitial`, `banner`, `app_open`, `native`, `rewarded_interstitial` or your own.
+  /// Ignored, with a log line, unless value > 0 and [currency] is set. Fire-and-forget: never throws.
+  static void trackAdRevenue({
+    required Object value,
+    required String currency,
+    Object? precision,
+    String network = 'admob',
+    required String format,
+    String? adUnitId,
+    String? placement,
+  }) {
+    final amount = adRevenueValue(value);
+    if (amount == null) {
+      _log('trackAdRevenue: value must be a number > 0 in major currency units (got $value); ignored');
+      return;
+    }
+    _sendAdRevenue(amount, currency, precision, network, format, adUnitId, placement);
+  }
+
+  /// [trackAdRevenue] from a value in micros, as google_mobile_ads' `onPaidEvent` gives it:
+  ///
+  /// ```dart
+  /// onPaidEvent: (ad, valueMicros, precision, currencyCode) => Snag.trackAdRevenueMicros(
+  ///     valueMicros: valueMicros, currency: currencyCode, precision: precision, format: 'rewarded',
+  ///     adUnitId: ad.adUnitId),
+  /// ```
+  ///
+  /// The micros are converted exactly (1234 micros is sent as `0.001234`).
+  static void trackAdRevenueMicros({
+    required num valueMicros,
+    required String currency,
+    Object? precision,
+    String network = 'admob',
+    required String format,
+    String? adUnitId,
+    String? placement,
+  }) {
+    final amount = adRevenueValueFromMicros(valueMicros);
+    if (amount == null) {
+      _log('trackAdRevenueMicros: valueMicros must be > 0 (got $valueMicros); ignored');
+      return;
+    }
+    _sendAdRevenue(amount, currency, precision, network, format, adUnitId, placement);
+  }
+
+  static void _sendAdRevenue(String amount, String currency, Object? precision, String network, String format,
+      String? adUnitId, String? placement) {
+    final cur = currency.trim().toUpperCase();
+    if (cur.isEmpty) {
+      _log('trackAdRevenue: currency is blank; ignored');
+      return;
+    }
+    final net = network.trim().isEmpty ? 'admob' : network.trim();
+    final unit = adUnitId?.trim() ?? '';
+    final place = placement?.trim() ?? '';
+    _quiet(_host.trackAdRevenue(amount, cur, _adRevenuePrecision(precision).wireValue, net, format.trim(),
+        unit.isEmpty ? null : unit, place.isEmpty ? null : place));
+  }
+
+  static SnagAdRevenuePrecision _adRevenuePrecision(Object? p) {
+    if (p is SnagAdRevenuePrecision) return p;
+    if (p is Enum) {
+      for (final v in SnagAdRevenuePrecision.values) {
+        if (v.name == p.name) return v;
+      }
+    }
+    if (p is int) {
+      const byAdMob = [
+        SnagAdRevenuePrecision.unknown,
+        SnagAdRevenuePrecision.estimated,
+        SnagAdRevenuePrecision.publisherProvided,
+        SnagAdRevenuePrecision.precise,
+      ];
+      if (p >= 0 && p < byAdMob.length) return byAdMob[p];
+    }
+    if (p is String) {
+      for (final v in SnagAdRevenuePrecision.values) {
+        if (v.wireValue == p) return v;
+      }
+    }
+    return SnagAdRevenuePrecision.unknown;
+  }
+
+  /// An ad revenue amount as a plain decimal string (`0.000123`, never exponent notation), or null unless it's a
+  /// finite number > 0. Numbers are rounded to 10 decimal places; strings must be plain decimals.
+  @visibleForTesting
+  static String? adRevenueValue(Object value) {
+    String s;
+    if (value is num) {
+      if (!value.isFinite || value <= 0 || value >= 1e15) return null;
+      s = value.toDouble().toStringAsFixed(10);
+    } else if (value is String) {
+      s = value.trim();
+      if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(s)) return null;
+    } else {
+      return null;
+    }
+    return _trimDecimal(s);
+  }
+
+  /// Micros → major units, exactly: the decimal point moves six places left in the digits, not in floating point.
+  @visibleForTesting
+  static String? adRevenueValueFromMicros(num valueMicros) {
+    if (!valueMicros.isFinite || valueMicros <= 0 || valueMicros >= 1e18) return null;
+    // Whole micros as an exact integer string; a fraction of a micro (rare) keeps 4 more digits.
+    final micros = valueMicros == valueMicros.roundToDouble()
+        ? valueMicros.round().toString()
+        : valueMicros.toDouble().toStringAsFixed(4);
+    final dot = micros.indexOf('.');
+    final whole = dot < 0 ? micros : micros.substring(0, dot);
+    final frac = dot < 0 ? '' : micros.substring(dot + 1);
+    final padded = whole.padLeft(7, '0');
+    final cut = padded.length - 6;
+    return _trimDecimal('${padded.substring(0, cut)}.${padded.substring(cut)}$frac');
+  }
+
+  static String? _trimDecimal(String s) {
+    var t = s.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    if (t.contains('.')) t = t.replaceFirst(RegExp(r'\.?0+$'), '');
+    return RegExp(r'[1-9]').hasMatch(t) ? t : null;
+  }
+
   // --- push ---------------------------------------------------------------------------------------------------
 
   /// Android: the FCM registration token. iOS: the APNs device token as hex (e.g. `FirebaseMessaging.instance.getAPNSToken()`).

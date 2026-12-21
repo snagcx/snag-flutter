@@ -133,6 +133,62 @@ void main() {
     expect(host.calls['setAttribution'], [{'network': 'tiktok'}, 'custom']);
   });
 
+  group('ad revenue', () {
+    test('micros convert exactly to a decimal string', () {
+      expect(Snag.adRevenueValueFromMicros(1234), '0.001234');
+      expect(Snag.adRevenueValueFromMicros(1234.0), '0.001234');
+      expect(Snag.adRevenueValueFromMicros(1), '0.000001');
+      expect(Snag.adRevenueValueFromMicros(2500000), '2.5');
+      expect(Snag.adRevenueValueFromMicros(12000000), '12');
+      expect(Snag.adRevenueValueFromMicros(0.5), '0.0000005');
+      expect(Snag.adRevenueValueFromMicros(0), isNull);
+      expect(Snag.adRevenueValueFromMicros(-3), isNull);
+      expect(Snag.adRevenueValueFromMicros(double.nan), isNull);
+    });
+
+    test('values format as plain decimals, never exponents', () {
+      expect(Snag.adRevenueValue(0.000012), '0.000012');
+      expect(Snag.adRevenueValue(1.2e-7), '0.00000012');
+      expect(Snag.adRevenueValue(3), '3');
+      expect(Snag.adRevenueValue('0.000123000'), '0.000123');
+      expect(Snag.adRevenueValue(1e-11), isNull);
+      expect(Snag.adRevenueValue('1e-5'), isNull);
+      expect(Snag.adRevenueValue(0), isNull);
+      expect(Snag.adRevenueValue(true), isNull);
+    });
+
+    test('trackAdRevenueMicros sends the payload with google_mobile_ads precision mapped by name', () async {
+      Snag.trackAdRevenueMicros(
+          valueMicros: 1234.0, currency: 'usd', precision: FakePrecisionType.publisherProvided, format: 'rewarded',
+          adUnitId: 'ca-app-pub-1/2');
+      expect(host.calls['trackAdRevenue'],
+          ['0.001234', 'USD', 'publisher_provided', 'admob', 'rewarded', 'ca-app-pub-1/2', null]);
+    });
+
+    test('trackAdRevenue takes numbers, strings, AdMob ints and defaults', () async {
+      Snag.trackAdRevenue(value: '0.5', currency: 'EUR', precision: 3, network: 'applovin', format: 'banner',
+          adUnitId: '', placement: 'home');
+      expect(host.calls['trackAdRevenue'], ['0.5', 'EUR', 'precise', 'applovin', 'banner', null, 'home']);
+      Snag.trackAdRevenue(value: 0.01, currency: 'USD', format: 'interstitial');
+      expect(host.calls['trackAdRevenue'], ['0.01', 'USD', 'unknown', 'admob', 'interstitial', null, null]);
+      Snag.trackAdRevenue(value: 0.02, currency: 'USD', precision: SnagAdRevenuePrecision.estimated, format: 'native');
+      expect(host.calls['trackAdRevenue']![2], 'estimated');
+    });
+
+    test('zero value or blank currency is ignored', () async {
+      Snag.trackAdRevenue(value: 0, currency: 'USD', format: 'banner');
+      Snag.trackAdRevenueMicros(valueMicros: 0, currency: 'USD', format: 'banner');
+      Snag.trackAdRevenue(value: 0.1, currency: ' ', format: 'banner');
+      expect(host.calls.containsKey('trackAdRevenue'), isFalse);
+    });
+
+    test('never throws', () async {
+      host.failNext = PlatformException(code: 'invalid_value');
+      Snag.trackAdRevenue(value: 0.1, currency: 'USD', format: 'banner');
+      await Future<void>.delayed(Duration.zero);
+    });
+  });
+
   test('every paywall outcome maps to the bridge enum by name', () {
     for (final o in SnagPaywallOutcome.values) {
       expect(PaywallOutcomeData.values[o.index].name, o.name);
@@ -375,3 +431,6 @@ Future<Object?> _send(String method, List<Object?> args) async {
   final decoded = codec.decodeMessage(reply) as List<Object?>?;
   return decoded == null || decoded.isEmpty ? null : decoded.first;
 }
+
+/// Stands in for google_mobile_ads' `PrecisionType` (same names, no dependency).
+enum FakePrecisionType { unknown, estimated, publisherProvided, precise }

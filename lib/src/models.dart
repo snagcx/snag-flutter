@@ -168,6 +168,20 @@ enum SnagAttributionProvider {
   final String wireValue;
 }
 
+/// How exact an ad impression's revenue is ([Snag.trackAdRevenue]). The names match google_mobile_ads'
+/// `PrecisionType`, so either can be passed.
+enum SnagAdRevenuePrecision {
+  estimated('estimated'),
+  publisherProvided('publisher_provided'),
+  precise('precise'),
+  unknown('unknown');
+
+  const SnagAdRevenuePrecision(this.wireValue);
+
+  /// The name Snag's API uses: `estimated`, `publisher_provided`, `precise` or `unknown`.
+  final String wireValue;
+}
+
 /// How a paywall was closed ([Snag.paywallClosed]).
 enum SnagPaywallOutcome { purchased, dismissed, restored }
 

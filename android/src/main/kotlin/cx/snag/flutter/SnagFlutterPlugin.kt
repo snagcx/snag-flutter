@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.graphics.Color
+import cx.snag.AdRevenuePrecision
 import cx.snag.Snag
 import cx.snag.SnagAttributionProvider
 import cx.snag.SnagCancelFlowResult
@@ -166,6 +167,15 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
         val p = SnagAttributionProvider.fromWireValue(provider)
             ?: throw FlutterError("invalid_provider", "Unknown attribution provider '$provider': use appsflyer, adjust, branch or custom")
         Snag.setAttribution(data, p)
+    }
+
+    // --- ad revenue -------------------------------------------------------------------------------------------
+
+    override fun trackAdRevenue(value: String, currency: String, precision: String, network: String, format: String,
+                                adUnitId: String?, placement: String?) {
+        val amount = value.toBigDecimalOrNull() ?: throw FlutterError("invalid_value", "Couldn't read ad revenue value '$value'")
+        val p = AdRevenuePrecision.entries.firstOrNull { it.wireValue == precision } ?: AdRevenuePrecision.UNKNOWN
+        Snag.trackAdRevenue(amount, currency, p, network, format, adUnitId, placement)
     }
 
     // --- push -------------------------------------------------------------------------------------------------

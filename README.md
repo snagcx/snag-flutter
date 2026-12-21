@@ -158,6 +158,35 @@ Each session start (launch, or return after 30+ minutes) records `app_opened` wi
 Every event, `track()` included, carries the app version (without the build number) and a session id. Purchases
 themselves come from the App Store and Google Play, not from these calls.
 
+### Ad revenue (AdMob)
+
+Report what each ad impression earned, so the dashboard shows ad revenue next to subscriptions and in-app purchases
+(total and daily revenue, per-user value, and revenue by acquisition source). First turn on impression-level ad
+revenue in AdMob (**Settings → Impression-level ad revenue**), or AdMob never calls `onPaidEvent`. Then forward it
+from [google_mobile_ads](https://pub.dev/packages/google_mobile_ads):
+
+```dart
+RewardedAd.load(
+  adUnitId: rewardedId,
+  request: const AdRequest(),
+  rewardedAdLoadCallback: RewardedAdLoadCallback(
+    onAdLoaded: (ad) {
+      ad.onPaidEvent = (ad, valueMicros, precision, currencyCode) => Snag.trackAdRevenueMicros(
+          valueMicros: valueMicros, currency: currencyCode, precision: precision,
+          format: 'rewarded', adUnitId: ad.adUnitId, placement: 'extra_life');
+      _rewarded = ad;
+    },
+    onAdFailedToLoad: (error) {},
+  ),
+);
+```
+
+The micros are converted exactly (1234 micros is sent as `0.001234`), and Snag converts the currency to USD.
+`precision` takes google_mobile_ads' `PrecisionType` as is, a `SnagAdRevenuePrecision`, or AdMob's number. `format` is
+`rewarded`, `interstitial`, `banner`, `app_open`, `native`, `rewarded_interstitial` or your own; `network` defaults to
+`admob`. From another ad network, pass the amount in major units: `Snag.trackAdRevenue(value: 0.0021, currency:
+'USD', network: 'applovin', format: 'interstitial')`. Calls with a value of zero or less, or no currency, are ignored.
+
 ### Attribution from AppsFlyer, Adjust or Branch
 
 Pass your attribution provider's result to Snag so the dashboard can show which ad network and campaign brought

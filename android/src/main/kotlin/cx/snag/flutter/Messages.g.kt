@@ -1185,6 +1185,11 @@ interface SnagHostApi {
   fun purchaseRestored(productId: String?)
   /** `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries. */
   fun setAttribution(data: Map<String, Any?>, provider: String)
+  /**
+   * `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
+   * `precision` is the wire value: estimated, publisher_provided, precise or unknown.
+   */
+  fun trackAdRevenue(value: String, currency: String, precision: String, network: String, format: String, adUnitId: String?, placement: String?)
   /** Android: FCM registration token. iOS: APNs device token as hex. */
   fun setPushToken(token: String)
   fun isSnagNotification(data: Map<String, Any?>): Boolean
@@ -1535,6 +1540,30 @@ interface SnagHostApi {
             val providerArg = args[1] as String
             val wrapped: List<Any?> = try {
               api.setAttribution(dataArg, providerArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.trackAdRevenue$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val valueArg = args[0] as String
+            val currencyArg = args[1] as String
+            val precisionArg = args[2] as String
+            val networkArg = args[3] as String
+            val formatArg = args[4] as String
+            val adUnitIdArg = args[5] as String?
+            val placementArg = args[6] as String?
+            val wrapped: List<Any?> = try {
+              api.trackAdRevenue(valueArg, currencyArg, precisionArg, networkArg, formatArg, adUnitIdArg, placementArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

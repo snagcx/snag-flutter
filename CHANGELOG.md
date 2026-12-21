@@ -1,3 +1,12 @@
+## Unreleased
+
+* Ad revenue: `Snag.trackAdRevenue(value:, currency:, precision:, network:, format:, adUnitId:, placement:)` records
+  what one ad impression earned (reserved event `snag_ad_revenue`), so the dashboard shows ad revenue next to
+  subscriptions and in-app purchases. `Snag.trackAdRevenueMicros(valueMicros: …)` takes google_mobile_ads'
+  `onPaidEvent` values as they are (micros converted exactly; its `PrecisionType` maps by name). Values are sent as
+  plain decimal strings so fractions of a cent survive. New `SnagAdRevenuePrecision` enum. Needs the native iOS and
+  Android SDKs with `trackAdRevenue`.
+
 ## 0.1.0
 
 * First release. Bridges the native Snag iOS (0.1.0) and Android (0.1.0) SDKs: configure, identify, traits,

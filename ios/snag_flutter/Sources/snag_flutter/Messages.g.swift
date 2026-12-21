@@ -1138,6 +1138,9 @@ protocol SnagHostApi {
   func purchaseRestored(productId: String?) throws
   /// `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries.
   func setAttribution(data: [String: Any?], provider: String) throws
+  /// `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
+  /// `precision` is the wire value: estimated, publisher_provided, precise or unknown.
+  func trackAdRevenue(value: String, currency: String, precision: String, network: String, format: String, adUnitId: String?, placement: String?) throws
   /// Android: FCM registration token. iOS: APNs device token as hex.
   func setPushToken(token: String) throws
   func isSnagNotification(data: [String: Any?]) throws -> Bool
@@ -1448,6 +1451,29 @@ class SnagHostApiSetup {
       }
     } else {
       setAttributionChannel.setMessageHandler(nil)
+    }
+    /// `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
+    /// `precision` is the wire value: estimated, publisher_provided, precise or unknown.
+    let trackAdRevenueChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.trackAdRevenue\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      trackAdRevenueChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let valueArg = args[0] as! String
+        let currencyArg = args[1] as! String
+        let precisionArg = args[2] as! String
+        let networkArg = args[3] as! String
+        let formatArg = args[4] as! String
+        let adUnitIdArg: String? = nilOrValue(args[5])
+        let placementArg: String? = nilOrValue(args[6])
+        do {
+          try api.trackAdRevenue(value: valueArg, currency: currencyArg, precision: precisionArg, network: networkArg, format: formatArg, adUnitId: adUnitIdArg, placement: placementArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      trackAdRevenueChannel.setMessageHandler(nil)
     }
     /// Android: FCM registration token. iOS: APNs device token as hex.
     let setPushTokenChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.setPushToken\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
