@@ -347,11 +347,11 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     func configDouble(key: String, defaultValue: Double) throws -> Double { Snag.config(key, default: defaultValue) }
 
     /// Objects and arrays only, as on Android (`Snag.configJson`), so Dart gets the same answer on both platforms.
+    /// The type is checked through `Snag.flags` (no exposure) first, so a value Dart never gets records no exposure.
     func configJson(key: String) throws -> Any? {
-        switch Snag.config(key) {
-        case let v? where v.isContainer: return v.plain
-        default: return nil
-        }
+        guard Snag.flags[key]?.isContainer == true else { return nil }
+        guard let v = Snag.config(key), v.isContainer else { return nil }
+        return v.plain
     }
 
     func flagVariant(key: String) throws -> String? { Snag.flagVariant(key) }
