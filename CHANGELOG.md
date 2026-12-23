@@ -1,5 +1,11 @@
 ## Unreleased
 
+* Feature flags and remote config: `Snag.flag(key, defaultValue:)`, `Snag.config<T>(key, defaultValue)` (String, int,
+  double or bool; the default's type picks the native typed read), `Snag.configJson(key)` (a `Map`/`List` or null),
+  `Snag.flagVariant(key)`, `Snag.flags()`, `Snag.refreshFlags()` and the `Snag.flagsChanged` stream (the native
+  listener is registered while the stream has listeners). Values come from the native SDKs' on-device cache; reads
+  never throw and fall back to the default. Bundles the updated native Android SDK; needs the native iOS SDK with
+  feature flags.
 * Ad revenue: `Snag.trackAdRevenue(value:, currency:, precision:, network:, format:, adUnitId:, placement:)` records
   what one ad impression earned (reserved event `snag_ad_revenue`), so the dashboard shows ad revenue next to
   subscriptions and in-app purchases. `Snag.trackAdRevenueMicros(valueMicros: …)` takes google_mobile_ads'

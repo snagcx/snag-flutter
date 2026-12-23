@@ -41,7 +41,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.Closeable
 import kotlin.coroutines.resume
 import java.time.Instant
 import java.util.Collections
@@ -71,6 +73,7 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
         flutterApi = null
         Snag.onUserChange = null
         Snag.onUnreadCountChange = null
+        setFlagsListening(false)
         setHandlers(deepLink = false, paywall = false, notificationOpened = false, purchase = false, customReward = false)
     }
 
@@ -315,6 +318,36 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
     override fun markReferralRewardShown(reward: ReferralRewardData) = Snag.referrals.markShown(reward.toNative())
 
     override fun presentReferralSheet() = Snag.referrals.presentSheet(activity)
+
+    // --- feature flags and remote config ----------------------------------------------------------------------
+
+    override fun flag(key: String, defaultValue: Boolean): Boolean = Snag.flag(key, defaultValue)
+
+    override fun configString(key: String, defaultValue: String): String = Snag.config(key, defaultValue)
+
+    override fun configInt(key: String, defaultValue: Long): Long = Snag.config(key, defaultValue)
+
+    override fun configDouble(key: String, defaultValue: Double): Double = Snag.config(key, defaultValue)
+
+    override fun configJson(key: String): Any? = Snag.configJson(key).toChannelValue()
+
+    override fun flagVariant(key: String): String? = Snag.flagVariant(key)
+
+    override fun flags(): Map<String, Any?> = Snag.flags().toChannelMap()
+
+    override suspend fun refreshFlags(): Map<String, Any?> = await<Map<String, Any?>> { Snag.refreshFlags(it) }.toChannelMap()
+
+    /** One native listener, registered while Dart's `Snag.flagsChanged` has listeners. */
+    private var flagsListener: Closeable? = null
+
+    override fun setFlagsListening(listening: Boolean) {
+        if (listening) {
+            if (flagsListener == null) flagsListener = Snag.addFlagsListener { flags -> toDart { onFlagsChanged(flags.toChannelMap()) } }
+        } else {
+            flagsListener?.close()
+            flagsListener = null
+        }
+    }
 }
 
 /** Runs a suspend native call; native errors become [FlutterError]s with a stable code. */
@@ -376,6 +409,16 @@ private fun SnagNotification.toData() = NotificationData(
     kind = NotificationKindData.entries[kind.ordinal], deliveryId = deliveryId, conversationId = conversationId,
     messageId = messageId, link = link, sourceId = sourceId,
 )
+
+/** Flag values for the channel: `org.json` objects and arrays become maps and lists, `JSONObject.NULL` null. */
+private fun Any?.toChannelValue(): Any? = when (this) {
+    null, JSONObject.NULL -> null
+    is JSONObject -> keys().asSequence().associateWith { opt(it).toChannelValue() }
+    is JSONArray -> (0 until length()).map { opt(it).toChannelValue() }
+    else -> this
+}
+
+private fun Map<String, Any?>.toChannelMap(): Map<String, Any?> = mapValues { it.value.toChannelValue() }
 
 private fun JsonElement.toPlain(): Any? = when (this) {
     is JsonNull -> null

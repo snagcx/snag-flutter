@@ -29,6 +29,15 @@ abstract final class Snag {
   static final StreamController<SnagUser> _userChanges = StreamController.broadcast();
   static final StreamController<int> _unreadChanges = StreamController.broadcast();
 
+  /// The native listener is registered only while this stream has listeners.
+  static final StreamController<Map<String, Object?>> _flagsChanges = StreamController.broadcast(
+    onListen: () {
+      _ensureReceiver();
+      _quiet(_host.setFlagsListening(true));
+    },
+    onCancel: () => _quiet(_host.setFlagsListening(false)),
+  );
+
   static void Function(String url)? _onDeepLink;
   static void Function(String? placement)? _onPaywallRequested;
   static void Function(SnagNotification notification)? _onNotificationOpened;
@@ -309,6 +318,103 @@ abstract final class Snag {
     return RegExp(r'[1-9]').hasMatch(t) ? t : null;
   }
 
+  // --- feature flags and remote config ----------------------------------------------------------------------
+  // Values come from the native SDK's on-device cache (the last fetch, kept across launches), so reads never wait for
+  // the network and never throw: before the first fetch ever completes, for unknown keys, and when the cached value's
+  // type doesn't match the default's, they return the default. Snag fetches when a session opens, after identify and
+  // logout (one user's values never reach another), and on foreground once the server's refresh interval has passed.
+  // The first read of each key per session that returns a cached value records `snag_flag_exposed`
+  // ({flag, variant}), so experiments can group by variant.
+
+  /// A feature flag (a `bool` flag): the cached value, or [defaultValue].
+  ///
+  /// ```dart
+  /// if (await Snag.flag('new_onboarding', defaultValue: false)) showNewOnboarding();
+  /// ```
+  static Future<bool> flag(String key, {required bool defaultValue}) =>
+      _readFlag(_host.flag(key, defaultValue), defaultValue);
+
+  /// A remote config value: the cached value when its type matches [defaultValue]'s, else [defaultValue]. [T] is
+  /// `String`, `int`, `double` or `bool` (others throw an [ArgumentError]). Integral numbers match an `int` default;
+  /// any number matches a `double` default, so pass `3.0` when the value may have a fraction.
+  ///
+  /// ```dart
+  /// final title = await Snag.config('paywall_copy', 'Start your free trial');
+  /// final freeLessons = await Snag.config('free_lessons', 3);
+  /// ```
+  static Future<T> config<T>(String key, T defaultValue) async {
+    final Future<Object?> value = switch (defaultValue) {
+      final bool d => _host.flag(key, d),
+      final int d => _host.configInt(key, d),
+      final double d => _host.configDouble(key, d),
+      final String d => _host.configString(key, d),
+      _ => throw ArgumentError.value(defaultValue, 'defaultValue',
+          'Snag.config takes a String, int, double or bool default; use configJson for JSON values'),
+    };
+    return _readFlag(value.then((v) => v as T), defaultValue);
+  }
+
+  /// A `json` remote config value: a `Map<String, Object?>` or `List<Object?>` (nested values are JSON types), or
+  /// null when the key isn't cached or isn't a JSON object or array.
+  ///
+  /// ```dart
+  /// final plans = await Snag.configJson('paywall_plans') as Map<String, Object?>?;
+  /// ```
+  static Future<Object?> configJson(String key) async {
+    try {
+      return _jsonValue(await _host.configJson(key));
+    } catch (e) {
+      _log(e);
+      return null;
+    }
+  }
+
+  /// The variant the user was served for [key] (`on`, `off`, `v2`, `override`, `default`, …), or null when it isn't
+  /// cached.
+  static Future<String?> flagVariant(String key) => _readFlag(_host.flagVariant(key), null);
+
+  /// Every cached flag and config value by key. Doesn't record exposures. Empty before the first fetch.
+  static Future<Map<String, Object?>> flags() async {
+    try {
+      return _jsonMap(await _host.flags());
+    } catch (e) {
+      _log(e);
+      return {};
+    }
+  }
+
+  /// Fetches flags now and completes with every value. Fails with a [PlatformException] when the fetch fails (the
+  /// cached values stay in place). Snag also fetches on its own; call this only when you need fresh values right away.
+  static Future<Map<String, Object?>> refreshFlags() async => _jsonMap(await _host.refreshFlags());
+
+  /// Emits every value whenever a fetch changes them (including the first fetch after install or a user change).
+  /// Not emitted for the values loaded from the device at launch. The native listener is registered while this
+  /// stream has listeners.
+  ///
+  /// ```dart
+  /// _flagsSub = Snag.flagsChanged.listen((flags) => setState(() {}));
+  /// ```
+  static Stream<Map<String, Object?>> get flagsChanged => _flagsChanges.stream;
+
+  static Future<T> _readFlag<T>(Future<T> read, T defaultValue) async {
+    try {
+      return await read;
+    } catch (e) {
+      _log(e);
+      return defaultValue;
+    }
+  }
+
+  /// The codec decodes nested maps as `Map<Object?, Object?>`; JSON values get `Map<String, Object?>` all the way down.
+  static Object? _jsonValue(Object? v) => switch (v) {
+        final Map<Object?, Object?> m => _jsonMap(m),
+        final List<Object?> l => [for (final x in l) _jsonValue(x)],
+        _ => v,
+      };
+
+  static Map<String, Object?> _jsonMap(Map<Object?, Object?> m) =>
+      {for (final e in m.entries) e.key.toString(): _jsonValue(e.value)};
+
   // --- push ---------------------------------------------------------------------------------------------------
 
   /// Android: the FCM registration token. iOS: the APNs device token as hex (e.g. `FirebaseMessaging.instance.getAPNSToken()`).
@@ -506,6 +612,9 @@ class _Receiver implements SnagFlutterApi {
   @override
   void onNotificationOpened(NotificationData notification) =>
       Snag._onNotificationOpened?.call(SnagNotification.fromData(notification));
+
+  @override
+  void onFlagsChanged(Map<String, Object?> flags) => Snag._flagsChanges.add(Snag._jsonMap(flags));
 
   @override
   void onDeepLink(String url) => Snag._onDeepLink?.call(url);

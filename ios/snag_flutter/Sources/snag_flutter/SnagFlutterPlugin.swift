@@ -333,6 +333,50 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     func presentReferralSheet() throws {
         MainActor.assumeIsolated { Snag.referrals.presentSheet() }
     }
+
+    // MARK: Feature flags and remote config
+
+    func flag(key: String, defaultValue: Bool) throws -> Bool { Snag.flag(key, default: defaultValue) }
+
+    func configString(key: String, defaultValue: String) throws -> String { Snag.config(key, default: defaultValue) }
+
+    func configInt(key: String, defaultValue: Int64) throws -> Int64 {
+        Int64(Snag.config(key, default: Int(defaultValue)))
+    }
+
+    func configDouble(key: String, defaultValue: Double) throws -> Double { Snag.config(key, default: defaultValue) }
+
+    /// Objects and arrays only, as on Android (`Snag.configJson`), so Dart gets the same answer on both platforms.
+    func configJson(key: String) throws -> Any? {
+        switch Snag.config(key) {
+        case let v? where v.isContainer: return v.plain
+        default: return nil
+        }
+    }
+
+    func flagVariant(key: String) throws -> String? { Snag.flagVariant(key) }
+
+    func flags() throws -> [String: Any?] { Snag.flags.mapValues(\.plain) }
+
+    func refreshFlags() async throws -> [String: Any?] {
+        try await awaitNative { done in Snag.refreshFlags(completion: done) }.mapValues(\.plain)
+    }
+
+    /// One native listener, registered while Dart's `Snag.flagsChanged` has listeners.
+    private var flagsListener: SnagFlagsListener?
+
+    func setFlagsListening(listening: Bool) throws {
+        if listening {
+            guard flagsListener == nil else { return }
+            let api = flutterApi
+            flagsListener = Snag.onFlagsChanged { flags in
+                Task { @MainActor in try? await api.onFlagsChanged(flags: flags.mapValues(\.plain)) }
+            }
+        } else {
+            flagsListener?.cancel()
+            flagsListener = nil
+        }
+    }
 }
 
 /// Reward ids Dart granted (main thread only in practice; locked anyway).
@@ -503,6 +547,13 @@ extension JSONValue {
         case .string(let s): return s
         case .array(let a): return a.map(\.attributionValue)
         case .object(let o): return o.mapValues(\.attributionValue)
+        }
+    }
+
+    var isContainer: Bool {
+        switch self {
+        case .array, .object: return true
+        default: return false
         }
     }
 

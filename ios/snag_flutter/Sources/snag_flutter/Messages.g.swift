@@ -1168,6 +1168,17 @@ protocol SnagHostApi {
   func redeemReferralReward(reward: ReferralRewardData) async throws -> Bool
   func markReferralRewardShown(reward: ReferralRewardData) throws
   func presentReferralSheet() throws
+  func flag(key: String, defaultValue: Bool) throws -> Bool
+  func configString(key: String, defaultValue: String) throws -> String
+  func configInt(key: String, defaultValue: Int64) throws -> Int64
+  func configDouble(key: String, defaultValue: Double) throws -> Double
+  /// A `json` flag's object or array (Map/List), else null.
+  func configJson(key: String) throws -> Any?
+  func flagVariant(key: String) throws -> String?
+  func flags() throws -> [String: Any?]
+  func refreshFlags() async throws -> [String: Any?]
+  /// Registers (true) or cancels (false) the native listener that forwards changes to SnagFlutterApi.onFlagsChanged.
+  func setFlagsListening(listening: Bool) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1829,6 +1840,145 @@ class SnagHostApiSetup {
     } else {
       presentReferralSheetChannel.setMessageHandler(nil)
     }
+    let flagChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.flag\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      flagChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        let defaultValueArg = args[1] as! Bool
+        do {
+          let result = try api.flag(key: keyArg, defaultValue: defaultValueArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      flagChannel.setMessageHandler(nil)
+    }
+    let configStringChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.configString\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      configStringChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        let defaultValueArg = args[1] as! String
+        do {
+          let result = try api.configString(key: keyArg, defaultValue: defaultValueArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      configStringChannel.setMessageHandler(nil)
+    }
+    let configIntChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.configInt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      configIntChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        let defaultValueArg = args[1] as! Int64
+        do {
+          let result = try api.configInt(key: keyArg, defaultValue: defaultValueArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      configIntChannel.setMessageHandler(nil)
+    }
+    let configDoubleChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.configDouble\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      configDoubleChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        let defaultValueArg = args[1] as! Double
+        do {
+          let result = try api.configDouble(key: keyArg, defaultValue: defaultValueArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      configDoubleChannel.setMessageHandler(nil)
+    }
+    /// A `json` flag's object or array (Map/List), else null.
+    let configJsonChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.configJson\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      configJsonChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        do {
+          let result = try api.configJson(key: keyArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      configJsonChannel.setMessageHandler(nil)
+    }
+    let flagVariantChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.flagVariant\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      flagVariantChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        do {
+          let result = try api.flagVariant(key: keyArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      flagVariantChannel.setMessageHandler(nil)
+    }
+    let flagsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.flags\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      flagsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.flags()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      flagsChannel.setMessageHandler(nil)
+    }
+    let refreshFlagsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.refreshFlags\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      refreshFlagsChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.refreshFlags()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      refreshFlagsChannel.setMessageHandler(nil)
+    }
+    /// Registers (true) or cancels (false) the native listener that forwards changes to SnagFlutterApi.onFlagsChanged.
+    let setFlagsListeningChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.setFlagsListening\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setFlagsListeningChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let listeningArg = args[0] as! Bool
+        do {
+          try api.setFlagsListening(listening: listeningArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setFlagsListeningChannel.setMessageHandler(nil)
+    }
   }
 }
 
@@ -1844,6 +1994,8 @@ protocol SnagFlutterApiProtocol {
   @MainActor func purchase(purchase purchaseArg: OfferPurchaseData) async throws -> Bool
   /// Grant a `custom` referral reward; true when granted (native then reports it as redeemed).
   @MainActor func onCustomReward(reward rewardArg: ReferralRewardData) async throws -> Bool
+  /// Every flag value after a fetch changed them (only while Dart listens: SnagHostApi.setFlagsListening).
+  @MainActor func onFlagsChanged(flags flagsArg: [String: Any?]) async throws
 }
 class SnagFlutterApi: SnagFlutterApiProtocol {
   private let binaryMessenger: FlutterBinaryMessenger
@@ -1998,6 +2150,27 @@ class SnagFlutterApi: SnagFlutterApiProtocol {
         } else {
           let result = listResponse[0] as! Bool
           continuation.resume(returning: result)
+        }
+      }
+    }
+  }
+  /// Every flag value after a fetch changed them (only while Dart listens: SnagHostApi.setFlagsListening).
+  @MainActor func onFlagsChanged(flags flagsArg: [String: Any?]) async throws {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.snag_flutter.SnagFlutterApi.onFlagsChanged\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage([flagsArg] as [Any?]) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          continuation.resume()
         }
       }
     }

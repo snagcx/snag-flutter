@@ -158,6 +158,28 @@ Each session start (launch, or return after 30+ minutes) records `app_opened` wi
 Every event, `track()` included, carries the app version (without the build number) and a session id. Purchases
 themselves come from the App Store and Google Play, not from these calls.
 
+### Feature flags and remote config
+
+Create flags in the dashboard (a `bool` flag is a feature flag; `string`, `number` and `json` flags are remote config)
+and read them anywhere. Reads come from values cached on the device, so they never wait for the network and never
+throw: before the first fetch, for unknown keys, and when the type doesn't match the default's, you get the default.
+
+```dart
+if (await Snag.flag('new_onboarding', defaultValue: false)) showNewOnboarding();
+
+final title = await Snag.config('paywall_copy', 'Start your free trial'); // String, int, double or bool
+final freeLessons = await Snag.config('free_lessons', 3);                 // integral numbers only; use 3.0 for any
+final plans = await Snag.configJson('paywall_plans') as Map<String, Object?>?;
+final variant = await Snag.flagVariant('paywall_copy');                   // 'v2', 'override', … or null
+
+final sub = Snag.flagsChanged.listen((flags) => setState(() {}));         // after a fetch changes any value
+```
+
+Snag fetches when a session opens, after `identify` and `logout` (one user's values never reach another), and on
+foreground once the server's refresh interval has passed; `await Snag.refreshFlags()` fetches now. The first read of
+each key per session records `snag_flag_exposed` with the variant, so experiments can group by it. `Snag.flags()`
+returns every value without recording exposures.
+
 ### Ad revenue (AdMob)
 
 Report what each ad impression earned, so the dashboard shows ad revenue next to subscriptions and in-app purchases

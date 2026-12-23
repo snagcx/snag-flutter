@@ -12,6 +12,19 @@ class FakeHost implements SnagHostApi {
   PlatformException? failNext;
   ReferralInfoData? info;
   ReferralClaimResultData? claimResult;
+  Map<String, Object?> flagValues = {};
+
+  /// The native type match: integral numbers convert to int, any number to double; otherwise the default.
+  Object? _typed(Invocation i) {
+    final [key, defaultValue] = i.positionalArguments;
+    return switch ((flagValues[key], defaultValue)) {
+      (final String v, String _) => v,
+      (final int v, int _) => v,
+      (final double v, int _) when v == v.roundToDouble() => v.toInt(),
+      (final num v, double _) => v.toDouble(),
+      _ => defaultValue,
+    };
+  }
 
   @override
   dynamic noSuchMethod(Invocation i) {
@@ -32,10 +45,22 @@ class FakeHost implements SnagHostApi {
       'claimReferral' => Future.value(claimResult!),
       'handleReferralLink' => Future.value((i.positionalArguments[0] as String).contains('snag')),
       'redeemReferralReward' => Future.value(true),
+      'flag' => Future.value(flagValues[i.positionalArguments[0]] as bool? ?? i.positionalArguments[1] as bool),
+      'configString' => Future.value(_typed(i) as String),
+      'configInt' => Future.value(_typed(i) as int),
+      'configDouble' => Future.value(_typed(i) as double),
+      'configJson' => Future<Object?>.value(switch (flagValues[i.positionalArguments[0]]) {
+          final Map<Object?, Object?> m => m,
+          final List<Object?> l => l,
+          _ => null,
+        }),
+      'flagVariant' => Future<String?>.value(flagValues.containsKey(i.positionalArguments[0]) ? 'v2' : null),
+      'flags' || 'refreshFlags' => Future.value(flagValues),
       _ => Future<void>.value(),
     };
   }
 }
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -350,6 +375,143 @@ void main() {
       Snag.referrals.onCustomReward = null;
       await Future<void>.delayed(Duration.zero);
       expect(host.calls['setHandlers'], [false, false, false, false, false]);
+    });
+  });
+
+  group('feature flags', () {
+    setUp(() => host.flagValues = {
+          'new_onboarding': true,
+          'paywall_copy': 'Start your free week',
+          'free_lessons': 5,
+          'price_multiplier': 1.5,
+          'paywall_plans': <Object?, Object?>{
+            'plans': [<Object?, Object?>{'id': 'annual', 'trial': true}],
+          },
+          'tiers': ['free', 'pro'],
+        });
+
+    test('flag reaches native with its default', () async {
+      expect(await Snag.flag('new_onboarding', defaultValue: false), isTrue);
+      expect(host.calls['flag'], ['new_onboarding', false]);
+      expect(await Snag.flag('missing', defaultValue: true), isTrue);
+    });
+
+    test('config dispatches on the default type to the native typed read', () async {
+      host.calls.clear();
+      final String copy = await Snag.config('paywall_copy', 'Start your free trial');
+      expect(copy, 'Start your free week');
+      expect(host.calls['configString'], ['paywall_copy', 'Start your free trial']);
+
+      final int lessons = await Snag.config('free_lessons', 3);
+      expect(lessons, 5);
+      expect(host.calls['configInt'], ['free_lessons', 3]);
+
+      final double multiplier = await Snag.config('price_multiplier', 1.0);
+      expect(multiplier, 1.5);
+      expect(host.calls['configDouble'], ['price_multiplier', 1.0]);
+      expect(await Snag.config('free_lessons', 0.0), 5.0);
+
+      final bool onboarding = await Snag.config('new_onboarding', false);
+      expect(onboarding, isTrue);
+      expect(host.calls['flag'], ['new_onboarding', false]);
+    });
+
+    test('config returns the default on a type mismatch or unknown key', () async {
+      expect(await Snag.config('price_multiplier', 3), 3); // 1.5 isn't integral
+      expect(await Snag.config('paywall_copy', 7), 7);
+      expect(await Snag.config('missing', 'fallback'), 'fallback');
+    });
+
+    test('config rejects defaults that are not String, int, double or bool', () async {
+      await expectLater(Snag.config('paywall_plans', const <String, Object?>{}), throwsArgumentError);
+      expect(host.calls.containsKey('configJson'), isFalse);
+    });
+
+    test('reads return the default when native fails', () async {
+      host.failNext = PlatformException(code: 'channel-error');
+      expect(await Snag.config('free_lessons', 3), 3);
+      host.failNext = PlatformException(code: 'channel-error');
+      expect(await Snag.flag('new_onboarding', defaultValue: false), isFalse);
+      host.failNext = PlatformException(code: 'channel-error');
+      expect(await Snag.configJson('paywall_plans'), isNull);
+      host.failNext = PlatformException(code: 'channel-error');
+      expect(await Snag.flagVariant('new_onboarding'), isNull);
+      host.failNext = PlatformException(code: 'channel-error');
+      expect(await Snag.flags(), isEmpty);
+    });
+
+    test('configJson returns maps and lists with string keys all the way down', () async {
+      final plans = await Snag.configJson('paywall_plans');
+      expect(host.calls['configJson'], ['paywall_plans']);
+      expect(plans, isA<Map<String, Object?>>());
+      final list = (plans! as Map<String, Object?>)['plans']! as List<Object?>;
+      expect(list.single, isA<Map<String, Object?>>());
+      expect(list.single, {'id': 'annual', 'trial': true});
+      expect(await Snag.configJson('tiers'), ['free', 'pro']);
+      expect(await Snag.configJson('paywall_copy'), isNull);
+      expect(await Snag.configJson('missing'), isNull);
+    });
+
+    test('flagVariant, flags and refreshFlags', () async {
+      expect(await Snag.flagVariant('paywall_copy'), 'v2');
+      expect(await Snag.flagVariant('missing'), isNull);
+      final all = await Snag.flags();
+      expect(all['free_lessons'], 5);
+      expect(all['paywall_plans'], isA<Map<String, Object?>>());
+      expect((await Snag.refreshFlags())['paywall_copy'], 'Start your free week');
+      host.failNext = PlatformException(code: 'network');
+      await expectLater(Snag.refreshFlags(), throwsA(isA<PlatformException>()));
+    });
+
+    test('flagsChanged registers the native listener on the first listener and cancels it after the last', () async {
+      final listening = <bool>[];
+      final calls = host.calls;
+      Future<void> settle() => Future<void>.delayed(Duration.zero);
+      void record() {
+        final c = calls.remove('setFlagsListening');
+        if (c != null) listening.add(c.single! as bool);
+      }
+
+      final a = Snag.flagsChanged.listen((_) {});
+      await settle();
+      record();
+      final b = Snag.flagsChanged.listen((_) {});
+      await settle();
+      record();
+      expect(listening, [true]);
+      await a.cancel();
+      await settle();
+      record();
+      expect(listening, [true]);
+      await b.cancel();
+      await settle();
+      record();
+      expect(listening, [true, false]);
+
+      final c = Snag.flagsChanged.listen((_) {});
+      await settle();
+      record();
+      expect(listening, [true, false, true]);
+      await c.cancel();
+      await settle();
+      record();
+      expect(listening, [true, false, true, false]);
+    });
+
+    test('native flag changes arrive on flagsChanged', () async {
+      final next = Snag.flagsChanged.first;
+      await Future<void>.delayed(Duration.zero);
+      await _send('onFlagsChanged', [
+        {
+          'new_onboarding': false,
+          'paywall_plans': {'plans': []},
+        },
+      ]);
+      final flags = await next;
+      expect(flags['new_onboarding'], isFalse);
+      expect(flags['paywall_plans'], isA<Map<String, Object?>>());
+      await Future<void>.delayed(Duration.zero);
+      expect(host.calls['setFlagsListening'], [false]);
     });
   });
 

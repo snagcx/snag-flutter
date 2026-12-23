@@ -306,6 +306,23 @@ abstract class SnagHostApi {
   bool redeemReferralReward(ReferralRewardData reward);
   void markReferralRewardShown(ReferralRewardData reward);
   void presentReferralSheet();
+
+  // Feature flags and remote config. Reads come from the native cache (never block); values are JSON-compatible
+  // (null, bool, int, double, String, List, Map<String, Object?>).
+  bool flag(String key, bool defaultValue);
+  String configString(String key, String defaultValue);
+  int configInt(String key, int defaultValue);
+  double configDouble(String key, double defaultValue);
+
+  /// A `json` flag's object or array (Map/List), else null.
+  Object? configJson(String key);
+  String? flagVariant(String key);
+  Map<String, Object?> flags();
+  @async
+  Map<String, Object?> refreshFlags();
+
+  /// Registers (true) or cancels (false) the native listener that forwards changes to SnagFlutterApi.onFlagsChanged.
+  void setFlagsListening(bool listening);
 }
 
 /// Native → Dart.
@@ -322,4 +339,7 @@ abstract class SnagFlutterApi {
   /// Grant a `custom` referral reward; true when granted (native then reports it as redeemed).
   @async
   bool onCustomReward(ReferralRewardData reward);
+
+  /// Every flag value after a fetch changed them (only while Dart listens: SnagHostApi.setFlagsListening).
+  void onFlagsChanged(Map<String, Object?> flags);
 }
