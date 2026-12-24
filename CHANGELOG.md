@@ -1,3 +1,8 @@
+## 0.2.1 — 2026-12-24
+
+* Uses the native Snag iOS and Android SDKs 0.2.1: sessions report the build type (`store`, `test` or `debug`), so
+  segments, flag rules and workflows can target TestFlight and other test builds.
+
 ## 0.2.0 — 2026-12-23
 
 * Feature flags and remote config: `Snag.flag(key, defaultValue:)`, `Snag.config<T>(key, defaultValue)` (String, int,
