@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0 — 2026-12-23
 
 * Feature flags and remote config: `Snag.flag(key, defaultValue:)`, `Snag.config<T>(key, defaultValue)` (String, int,
   double or bool; the default's type picks the native typed read), `Snag.configJson(key)` (a `Map`/`List` or null),

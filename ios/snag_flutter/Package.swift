@@ -6,7 +6,7 @@ import PackageDescription
 // The native Snag iOS SDK. SNAG_IOS_PATH (an absolute path) builds against a local checkout instead.
 let snagPath = Context.environment["SNAG_IOS_PATH"]
 let snagDependency: Package.Dependency = snagPath.map { .package(name: "snag-ios", path: $0) }
-    ?? .package(url: "https://github.com/snagcx/snag-ios", from: "0.1.0")
+    ?? .package(url: "https://github.com/snagcx/snag-ios", from: "0.2.0")
 
 let package = Package(
     name: "snag_flutter",
