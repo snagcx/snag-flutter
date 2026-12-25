@@ -77,5 +77,5 @@ kotlin {
 }
 
 dependencies {
-    implementation("cx.snag:snag-android:0.2.1")
+    implementation("cx.snag:snag-android:0.2.2")
 }
