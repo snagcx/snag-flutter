@@ -1,6 +1,6 @@
 name: snag_flutter
 description: "In-app support and engagement for subscription apps: messenger, help center, in-app messages, offers and cancel flow. Bridges the native Snag iOS and Android SDKs."
-version: 0.2.3
+version: 0.2.4
 homepage: https://snag.cx
 repository: https://github.com/snagcx/snag-flutter
 
