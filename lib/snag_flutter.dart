@@ -102,8 +102,8 @@ abstract final class Snag {
   /// Signs out: flushes events, stops push for this user and starts a fresh anonymous session.
   static Future<void> logout() => _host.logout();
 
-  /// Erases this user's data in Snag (GDPR), then starts a fresh anonymous session. Android only for now; on iOS
-  /// this throws a [PlatformException] with code `unsupported`.
+  /// Erases this user's data in Snag (GDPR) and drops their queued events, then starts a fresh anonymous session.
+  /// Throws, changing nothing, if Snag can't be reached; call it again.
   static Future<void> deleteUser() => _host.deleteUser();
 
   static Future<SnagUser?> get currentUser async {

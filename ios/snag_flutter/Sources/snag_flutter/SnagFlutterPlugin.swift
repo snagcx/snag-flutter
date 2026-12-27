@@ -60,7 +60,7 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     }
 
     func deleteUser() async throws {
-        throw PigeonError(code: "unsupported", message: "deleteUser isn't available in the iOS SDK yet", details: nil)
+        try await awaitNative { done in Snag.deleteUser(completion: done) }
     }
 
     func currentUser() throws -> UserData? { Snag.currentUser?.data }
