@@ -1,3 +1,10 @@
+## 0.2.6 — 2026-12-27
+
+* New companion package `snag_flutter_ads` (folder `ads/`) for Meta conversions: `SnagAds.enable()`,
+  `setTrackingAllowed`, `isTrackingAllowed` and `trackingAuthorizationDidChange`. Add it next to `snag_flutter` only
+  if you forward events to Meta; it brings SnagAds' privacy manifest on iOS and the `AD_ID` permission on Android.
+* Bundles the native Snag Android SDK 0.2.4 (and `cx.snag:snag-ads` for the companion package). iOS SDK stays 0.2.4.
+
 ## 0.2.5 — 2026-12-27
 
 * `Snag.deleteUser()` now works on iOS too: it erases the user's data in Snag, drops their queued events and starts a
