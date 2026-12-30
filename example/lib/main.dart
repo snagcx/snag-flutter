@@ -12,6 +12,8 @@ const apiUrl = String.fromEnvironment('SNAG_API_URL', defaultValue: 'https://api
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before configure, so it also receives the tap that launched the app.
+  Snag.onNotificationOpened = (n) => debugPrint('Notification opened: ${n.kind.name} ${n.deliveryId ?? ''} ${n.link ?? ''}');
   await Snag.configure(appKey, options: const SnagOptions(apiUrl: apiUrl, logLevel: SnagLogLevel.debug));
   Snag.onDeepLink = (url) => debugPrint('Deep link: $url');
   Snag.onPaywallRequested = (placement) => debugPrint('Paywall requested: $placement');

@@ -1,3 +1,13 @@
+## 0.2.10 — 2026-12-30
+
+* iOS: taps on Snag's push notifications now reach Snag. They were lost in apps using `firebase_messaging`, which
+  only reports taps on notifications sent through FCM, and Snag's go straight to APNs. The plugin now picks the
+  taps up itself, including the one that launches the app, so the open is recorded, reply pushes open the
+  messenger and `Snag.onNotificationOpened` fires. No code change needed.
+* iOS: `Snag.handleNotification` before `configure` is kept and handled once Snag is configured, and a tap handed
+  over twice counts once.
+* Set `Snag.onNotificationOpened` before `Snag.configure` to receive the tap that launched the app.
+
 ## 0.2.9 — 2026-12-30
 
 * New `SnagOptions.conversionValues` (iOS): pass `false` when another SDK sets SKAdNetwork conversion values.

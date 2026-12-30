@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.9
+      ref: 0.2.10
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -272,13 +272,25 @@ FirebaseMessaging.onMessage.listen((m) async {
   if (!handled) { /* your own notifications */ }
 });
 
-// Taps
+// Taps (needed on Android; iOS taps reach Snag on their own, see below)
 FirebaseMessaging.onMessageOpenedApp.listen((m) => Snag.handleNotification(m.data));
 final initial = await fm.getInitialMessage();
 if (initial != null) Snag.handleNotification(initial.data);
-
-Snag.onNotificationOpened = (n) { /* route n.link yourself; otherwise reply pushes open the messenger */ };
 ```
+
+To route taps yourself, set the handler **before** `Snag.configure`, so it also gets the tap that launched the app:
+
+```dart
+Snag.onNotificationOpened = (n) { /* route n.link yourself; otherwise reply pushes open the messenger */ };
+await Snag.configure('pk_live_…');
+```
+
+On iOS the plugin picks up taps on Snag's notifications itself. Snag sends them straight to APNs, and
+`firebase_messaging` only reports taps on notifications that came through FCM, so `onMessageOpenedApp` and
+`getInitialMessage` never fire for them. Nothing to add: it works with `firebase_messaging`, with
+`flutter_local_notifications` (where AppDelegate is the notification center's delegate) and with neither. If your
+own native code replaces `UNUserNotificationCenter.current().delegate` after launch without passing calls on, call
+`Snag.handleNotification` from it.
 
 On Android, the plugin also picks up a Snag notification tap from the launch intent, including one that arrives
 before `configure` runs. Passing the same tap to `handleNotification` as well is fine: it is counted and routed once.

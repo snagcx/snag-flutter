@@ -2,6 +2,7 @@ import Flutter
 import Snag
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Bridges the Dart `Snag` API to the native iOS SDK.
 public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
@@ -14,6 +15,17 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = SnagFlutterPlugin(messenger: registrar.messenger())
         SnagHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+        registrar.addApplicationDelegate(instance)
+        SnagNotificationTaps.start()
+    }
+
+    /// A notification tap, when the app delegate is the notification center's delegate (see SnagNotificationTaps).
+    public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                       withCompletionHandler completionHandler: @escaping () -> Void) {
+        // Flutter hands the same completion handler to every plugin. Like firebase_messaging, answer only for
+        // our own notifications, and only once.
+        guard SnagNotificationTaps.claim(response) else { return }
+        if SnagNotificationTaps.tapped(response) { completionHandler() }
     }
 
     // MARK: Setup
@@ -159,7 +171,7 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
 
     func isSnagNotification(data: [String: Any?]) throws -> Bool { Snag.isSnagNotification(Self.userInfo(data)) }
 
-    func handleNotification(data: [String: Any?]) throws -> Bool { Snag.handleNotification(Self.userInfo(data)) }
+    func handleNotification(data: [String: Any?]) throws -> Bool { SnagNotificationTaps.tapped(Self.userInfo(data)) }
 
     /// iOS shows notifications through your UNUserNotificationCenter delegate; this only reports whether it's Snag's.
     func handleRemoteMessage(data: [String: Any?], title: String?, body: String?, imageUrl: String?) throws -> Bool {
@@ -229,6 +241,7 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     func setHandlers(deepLink: Bool, paywall: Bool, notificationOpened: Bool, purchase: Bool, customReward: Bool) throws {
         handlers = (deepLink, paywall, notificationOpened, purchase, customReward)
         applyHandlers()
+        SnagNotificationTaps.dartIsReady()
     }
 
     /// Some of these are stored on the configured instance, so this runs again after configure.
