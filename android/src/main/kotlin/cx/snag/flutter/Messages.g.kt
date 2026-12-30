@@ -1183,6 +1183,13 @@ interface SnagHostApi {
   fun paywallViewed(paywall: String, placement: String?)
   fun paywallClosed(paywall: String, outcome: PaywallOutcomeData, productId: String?, placement: String?)
   fun purchaseRestored(productId: String?)
+  fun levelStarted(level: Long)
+  fun levelCompleted(level: Long, score: Long?)
+  fun levelFailed(level: Long, reason: String?)
+  fun levelQuit(level: Long)
+  fun levelPaused()
+  fun levelResumed()
+  fun tutorialCompleted(seconds: Double?)
   /** `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries. */
   fun setAttribution(data: Map<String, Any?>, provider: String)
   /**
@@ -1532,6 +1539,130 @@ interface SnagHostApi {
             val productIdArg = args[0] as String?
             val wrapped: List<Any?> = try {
               api.purchaseRestored(productIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelStarted$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val levelArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.levelStarted(levelArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelCompleted$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val levelArg = args[0] as Long
+            val scoreArg = args[1] as Long?
+            val wrapped: List<Any?> = try {
+              api.levelCompleted(levelArg, scoreArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelFailed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val levelArg = args[0] as Long
+            val reasonArg = args[1] as String?
+            val wrapped: List<Any?> = try {
+              api.levelFailed(levelArg, reasonArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelQuit$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val levelArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.levelQuit(levelArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelPaused$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.levelPaused()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelResumed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.levelResumed()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.tutorialCompleted$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val secondsArg = args[0] as Double?
+            val wrapped: List<Any?> = try {
+              api.tutorialCompleted(secondsArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

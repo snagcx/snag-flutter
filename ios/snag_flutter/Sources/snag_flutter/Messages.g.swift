@@ -1136,6 +1136,13 @@ protocol SnagHostApi {
   func paywallViewed(paywall: String, placement: String?) throws
   func paywallClosed(paywall: String, outcome: PaywallOutcomeData, productId: String?, placement: String?) throws
   func purchaseRestored(productId: String?) throws
+  func levelStarted(level: Int64) throws
+  func levelCompleted(level: Int64, score: Int64?) throws
+  func levelFailed(level: Int64, reason: String?) throws
+  func levelQuit(level: Int64) throws
+  func levelPaused() throws
+  func levelResumed() throws
+  func tutorialCompleted(seconds: Double?) throws
   /// `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries.
   func setAttribution(data: [String: Any?], provider: String) throws
   /// `value`: a plain decimal string in major currency units; Dart already checked it's > 0 and currency is set.
@@ -1445,6 +1452,109 @@ class SnagHostApiSetup {
       }
     } else {
       purchaseRestoredChannel.setMessageHandler(nil)
+    }
+    let levelStartedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelStarted\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelStartedChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let levelArg = args[0] as! Int64
+        do {
+          try api.levelStarted(level: levelArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelStartedChannel.setMessageHandler(nil)
+    }
+    let levelCompletedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelCompleted\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelCompletedChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let levelArg = args[0] as! Int64
+        let scoreArg: Int64? = nilOrValue(args[1])
+        do {
+          try api.levelCompleted(level: levelArg, score: scoreArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelCompletedChannel.setMessageHandler(nil)
+    }
+    let levelFailedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelFailed\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelFailedChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let levelArg = args[0] as! Int64
+        let reasonArg: String? = nilOrValue(args[1])
+        do {
+          try api.levelFailed(level: levelArg, reason: reasonArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelFailedChannel.setMessageHandler(nil)
+    }
+    let levelQuitChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelQuit\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelQuitChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let levelArg = args[0] as! Int64
+        do {
+          try api.levelQuit(level: levelArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelQuitChannel.setMessageHandler(nil)
+    }
+    let levelPausedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelPaused\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelPausedChannel.setMessageHandler { _, reply in
+        do {
+          try api.levelPaused()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelPausedChannel.setMessageHandler(nil)
+    }
+    let levelResumedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.levelResumed\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      levelResumedChannel.setMessageHandler { _, reply in
+        do {
+          try api.levelResumed()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      levelResumedChannel.setMessageHandler(nil)
+    }
+    let tutorialCompletedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.tutorialCompleted\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      tutorialCompletedChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let secondsArg: Double? = nilOrValue(args[0])
+        do {
+          try api.tutorialCompleted(seconds: secondsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      tutorialCompletedChannel.setMessageHandler(nil)
     }
     /// `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries.
     let setAttributionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.setAttribution\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

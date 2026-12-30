@@ -104,6 +104,16 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
         Snag.purchaseRestored(productId: productId)
     }
 
+    // MARK: Games
+
+    func levelStarted(level: Int64) throws { Snag.levelStarted(Int(level)) }
+    func levelCompleted(level: Int64, score: Int64?) throws { Snag.levelCompleted(Int(level), score: score.map(Int.init)) }
+    func levelFailed(level: Int64, reason: String?) throws { Snag.levelFailed(Int(level), reason: reason) }
+    func levelQuit(level: Int64) throws { Snag.levelQuit(Int(level)) }
+    func levelPaused() throws { Snag.levelPaused() }
+    func levelResumed() throws { Snag.levelResumed() }
+    func tutorialCompleted(seconds: Double?) throws { Snag.tutorialCompleted(seconds: seconds) }
+
     // MARK: Attribution
 
     /// Dart already made `data` channel-safe; the native SDK dedupes, persists and retries.

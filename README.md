@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.6
+      ref: 0.2.7
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -179,6 +179,26 @@ Snag fetches when a session opens, after `identify` and `logout` (one user's val
 foreground once the server's refresh interval has passed; `await Snag.refreshFlags()` fetches now. The first read of
 each key per session records `snag_flag_exposed` with the variant, so experiments can group by it. `Snag.flags()`
 returns every value without recording exposures.
+
+### Games: levels
+
+For the dashboard's game reports (Settings → Game reports). Say what happened; the SDK counts attempts and measures the
+time:
+
+```dart
+Snag.levelStarted(3); // each retry too
+Snag.levelCompleted(3, score: 1200); // or levelFailed(3, reason: 'time_up'), or levelQuit(3)
+Snag.levelPaused(); // your pause menu, or while an ad plays
+Snag.levelResumed();
+Snag.tutorialCompleted(seconds: 41);
+```
+
+- **Attempts** go up each time the same level is started, and survive a relaunch.
+- Each start gets **at most one ending**. An ending without a matching start is ignored, with a warning in the log.
+- **Duration** leaves out time in the background and time between `levelPaused()` and `levelResumed()`.
+- Going to the background isn't a quit. If the app is killed mid-level, `level_quit` is sent on the next launch.
+
+[Game analytics guide](https://docs.snag.cx/guides/game-analytics)
 
 ### Ad revenue (AdMob)
 

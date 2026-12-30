@@ -163,6 +163,16 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
 
     override fun purchaseRestored(productId: String?) = Snag.purchaseRestored(productId)
 
+    // --- games ------------------------------------------------------------------------------------------------
+
+    override fun levelStarted(level: Long) = Snag.levelStarted(level.toInt())
+    override fun levelCompleted(level: Long, score: Long?) = Snag.levelCompleted(level.toInt(), score?.toInt())
+    override fun levelFailed(level: Long, reason: String?) = Snag.levelFailed(level.toInt(), reason)
+    override fun levelQuit(level: Long) = Snag.levelQuit(level.toInt())
+    override fun levelPaused() = Snag.levelPaused()
+    override fun levelResumed() = Snag.levelResumed()
+    override fun tutorialCompleted(seconds: Double?) = Snag.tutorialCompleted(seconds)
+
     // --- attribution ------------------------------------------------------------------------------------------
 
     // Dart already made `data` channel-safe; the native SDK dedupes, persists and retries.

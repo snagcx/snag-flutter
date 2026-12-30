@@ -154,6 +154,34 @@ abstract final class Snag {
   /// Records a successful "Restore purchases" (`purchase_restored`). Purchases themselves come from the stores.
   static void purchaseRestored({String? productId}) => _quiet(_host.purchaseRestored(productId));
 
+  // --- games --------------------------------------------------------------------------------------------------
+  // Levels and the tutorial, for the dashboard's game reports. The native SDK counts the attempts and measures the
+  // time, so a game only says what happened: `attempt` goes up each time the same level is started and survives a
+  // relaunch; each start gets at most one ending; `duration_s` leaves out the background and time between
+  // [levelPaused] and [levelResumed]. Going to the background isn't a quit: if the app is killed mid-level,
+  // `level_quit` is sent on the next launch. Levels are numbered from 1.
+
+  /// Records starting a level (`level_started`). Call it again for each retry.
+  static void levelStarted(int level) => _quiet(_host.levelStarted(level));
+
+  /// Records finishing the level (`level_completed`). Ignored, with a warning, unless that level was started.
+  static void levelCompleted(int level, {int? score}) => _quiet(_host.levelCompleted(level, score));
+
+  /// Records losing the level (`level_failed`). [reason] is a short name such as `time_up`.
+  static void levelFailed(int level, {String? reason}) => _quiet(_host.levelFailed(level, reason));
+
+  /// Records leaving the level before it ended (`level_quit`), for example from a pause menu.
+  static void levelQuit(int level) => _quiet(_host.levelQuit(level));
+
+  /// Stops the level's clock (a pause menu, an ad). Backgrounding the app does this on its own.
+  static void levelPaused() => _quiet(_host.levelPaused());
+
+  /// Starts the level's clock again.
+  static void levelResumed() => _quiet(_host.levelResumed());
+
+  /// Records finishing the tutorial (`tutorial_completed`), with how long it took if you measured it.
+  static void tutorialCompleted({double? seconds}) => _quiet(_host.tutorialCompleted(seconds));
+
   // --- attribution ------------------------------------------------------------------------------------------
 
   /// Passes your attribution provider's result (AppsFlyer, Adjust, Branch, or your own

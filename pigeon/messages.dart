@@ -257,6 +257,14 @@ abstract class SnagHostApi {
   void paywallClosed(String paywall, PaywallOutcomeData outcome, String? productId, String? placement);
   void purchaseRestored(String? productId);
 
+  void levelStarted(int level);
+  void levelCompleted(int level, int? score);
+  void levelFailed(int level, String? reason);
+  void levelQuit(int level);
+  void levelPaused();
+  void levelResumed();
+  void tutorialCompleted(double? seconds);
+
   /// `provider` is the wire value: appsflyer, adjust, branch or custom. The native SDK dedupes, persists and retries.
   void setAttribution(Map<String, Object?> data, String provider);
 

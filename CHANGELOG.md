@@ -1,3 +1,10 @@
+## 0.2.7 — 2026-12-29
+
+* Games: `Snag.levelStarted`, `levelCompleted`, `levelFailed`, `levelQuit`, `levelPaused`, `levelResumed` and
+  `tutorialCompleted`, for Snag's game reports. Attempts, play time and one ending per start are handled natively.
+* iOS: ad revenue counts in conversion values when the app's schema has it on (the Game preset).
+* Requires the native Snag iOS SDK 0.2.5; bundles the Android SDK 0.2.5.
+
 ## 0.2.6 — 2026-12-27
 
 * New companion package `snag_flutter_ads` (folder `ads/`) for Meta conversions: `SnagAds.enable()`,

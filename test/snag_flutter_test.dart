@@ -117,6 +117,24 @@ void main() {
     expect(host.calls['purchaseRestored'], [null]);
   });
 
+  test('game calls reach native with their arguments', () async {
+    Snag.levelStarted(3);
+    expect(host.calls['levelStarted'], [3]);
+    Snag.levelPaused();
+    Snag.levelResumed();
+    expect(host.calls.keys, containsAll(['levelPaused', 'levelResumed']));
+    Snag.levelFailed(3, reason: 'time_up');
+    expect(host.calls['levelFailed'], [3, 'time_up']);
+    Snag.levelCompleted(3, score: 1200);
+    expect(host.calls['levelCompleted'], [3, 1200]);
+    Snag.levelCompleted(3);
+    expect(host.calls['levelCompleted'], [3, null]);
+    Snag.levelQuit(4);
+    expect(host.calls['levelQuit'], [4]);
+    Snag.tutorialCompleted(seconds: 41.2);
+    expect(host.calls['tutorialCompleted'], [41.2]);
+  });
+
   test('product analytics calls never throw', () async {
     host.failNext = PlatformException(code: 'not_configured');
     Snag.screen('Home');
