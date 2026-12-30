@@ -1,3 +1,7 @@
+## 0.2.11 — 2026-12-30
+
+* Matches `snag_flutter` 0.2.11: Snag iOS SDK 0.2.8. No changes to this package.
+
 ## 0.2.10 — 2026-12-30
 
 * Matches `snag_flutter` 0.2.10. No changes to this package.

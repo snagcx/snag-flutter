@@ -1,3 +1,9 @@
+## 0.2.11 — 2026-12-30
+
+* iOS: fixed banners not responding to taps on iOS 18 and later. No click was recorded, the button's action didn't
+  run and the banner stayed until its timer ran out.
+* Requires the native Snag iOS SDK 0.2.8. The Android SDK stays 0.2.6.
+
 ## 0.2.10 — 2026-12-30
 
 * iOS: taps on Snag's push notifications now reach Snag. They were lost in apps using `firebase_messaging`, which

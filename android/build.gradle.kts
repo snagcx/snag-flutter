@@ -1,5 +1,5 @@
 group = "cx.snag.flutter"
-version = "0.2.10"
+version = "0.2.11"
 
 buildscript {
     val kotlinVersion = "2.4.20"
