@@ -120,6 +120,7 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
             logLevel = SnagLogLevel.entries[options.logLevel.ordinal],
             observePurchases = options.observePurchases,
             autoCapture = options.autoCapture,
+            analyticsEnabled = options.analyticsEnabled,
         )
         // Passing the activity lets in-app messages show over the screen that's already open.
         Snag.configure(activity ?: context, appKey, opts)
@@ -147,6 +148,10 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
     override fun currentUser(): UserData? = Snag.currentUser?.toData()
 
     override fun appAccountToken(): String? = Snag.appAccountToken
+
+    override fun setAnalyticsEnabled(enabled: Boolean) = Snag.setAnalyticsEnabled(enabled)
+
+    override fun isAnalyticsEnabled(): Boolean = Snag.isAnalyticsEnabled
 
     override fun track(name: String, properties: Map<String, Any?>) = Snag.track(name, properties)
 

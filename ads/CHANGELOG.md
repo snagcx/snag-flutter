@@ -1,3 +1,8 @@
+## 0.2.12 — 2026-12-30
+
+* Matches `snag_flutter` 0.2.12: sends no ad context while analytics is off (`Snag.setAnalyticsEnabled`). Snag iOS
+  SDK 0.2.9, `snag-ads` 0.2.7.
+
 ## 0.2.11 — 2026-12-30
 
 * Matches `snag_flutter` 0.2.11: Snag iOS SDK 0.2.8. No changes to this package.

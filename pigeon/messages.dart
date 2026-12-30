@@ -36,6 +36,7 @@ class OptionsData {
     required this.autoCapture,
     required this.collectAppleAdsAttribution,
     required this.conversionValues,
+    required this.analyticsEnabled,
   });
   String apiUrl;
   double flushIntervalSeconds;
@@ -47,6 +48,7 @@ class OptionsData {
   bool autoCapture;
   bool collectAppleAdsAttribution;
   bool conversionValues;
+  bool analyticsEnabled;
 }
 
 class TraitsData {
@@ -249,6 +251,9 @@ abstract class SnagHostApi {
   void deleteUser();
   UserData? currentUser();
   String? appAccountToken();
+
+  void setAnalyticsEnabled(bool enabled);
+  bool isAnalyticsEnabled();
 
   void track(String name, Map<String, Object?> properties);
   @async

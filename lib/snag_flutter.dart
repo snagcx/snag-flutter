@@ -120,6 +120,23 @@ abstract final class Snag {
     return _userChanges.stream;
   }
 
+  // --- consent ------------------------------------------------------------------------------------------------
+
+  /// Turns analytics and ads data on or off for this user, for your consent screen. The choice is remembered across
+  /// launches (per install; logout doesn't reset it).
+  ///
+  /// Off stops events (`track`, screens, onboarding, paywalls, levels, `app_opened`), ad revenue, attribution,
+  /// iOS conversion values and the `snag_flutter_ads` ad context, and deletes events still waiting to be sent.
+  /// Support chat, in-app messages, offers, referrals, feature flags, push and purchase status keep working. It
+  /// doesn't delete what Snag already has: use [deleteUser] for that.
+  ///
+  /// To collect nothing until the user agrees, configure with `SnagOptions(analyticsEnabled: false)` and call
+  /// `setAnalyticsEnabled(true)` when they do.
+  static Future<void> setAnalyticsEnabled(bool enabled) => _host.setAnalyticsEnabled(enabled);
+
+  /// Whether analytics and ads data is being collected. False before [configure].
+  static Future<bool> get isAnalyticsEnabled => _host.isAnalyticsEnabled();
+
   // --- events -------------------------------------------------------------------------------------------------
 
   /// Records an event for segments and workflows. Queued on disk and sent in batches.

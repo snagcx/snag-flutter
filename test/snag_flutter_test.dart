@@ -37,7 +37,7 @@ class FakeHost implements SnagHostApi {
       'identify' || 'setTraits' => Future.value(user),
       'currentUser' => Future<UserData?>.value(user),
       'presentCancelFlow' => Future.value(cancelResult),
-      'redeemOffer' || 'isConfigured' || 'handleNotification' || 'handleRemoteMessage' => Future.value(true),
+      'redeemOffer' || 'isConfigured' || 'isAnalyticsEnabled' || 'handleNotification' || 'handleRemoteMessage' => Future.value(true),
       'unreadCount' => Future.value(3),
       'appAccountToken' => Future<String?>.value('tok'),
       'nativeSdkVersion' => Future.value('0.1.0'),
@@ -87,8 +87,17 @@ void main() {
     expect(opts.observePurchases, isTrue);
     expect(opts.autoCapture, isTrue);
     expect(opts.conversionValues, isTrue);
+    expect(opts.analyticsEnabled, isTrue);
     expect(opts.collectAppleAdsAttribution, isTrue);
     expect(host.calls['setHandlers'], [false, false, false, false, false]);
+  });
+
+  test('analytics consent: starting choice, switch and read', () async {
+    await Snag.configure('pk_test_1', options: const SnagOptions(analyticsEnabled: false));
+    expect((host.calls['configure']![1] as OptionsData).analyticsEnabled, isFalse);
+    await Snag.setAnalyticsEnabled(true);
+    expect(host.calls['setAnalyticsEnabled'], [true]);
+    expect(await Snag.isAnalyticsEnabled, isTrue);
   });
 
   test('conversion values and Apple Ads attribution can be turned off', () async {

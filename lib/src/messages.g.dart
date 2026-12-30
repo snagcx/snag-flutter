@@ -155,6 +155,7 @@ class OptionsData {
     required this.autoCapture,
     required this.collectAppleAdsAttribution,
     required this.conversionValues,
+    required this.analyticsEnabled,
   });
 
   String apiUrl;
@@ -177,6 +178,8 @@ class OptionsData {
 
   bool conversionValues;
 
+  bool analyticsEnabled;
+
   List<Object?> _toList() {
     return <Object?>[
       apiUrl,
@@ -189,6 +192,7 @@ class OptionsData {
       autoCapture,
       collectAppleAdsAttribution,
       conversionValues,
+      analyticsEnabled,
     ];
   }
 
@@ -208,6 +212,7 @@ class OptionsData {
       autoCapture: result[7]! as bool,
       collectAppleAdsAttribution: result[8]! as bool,
       conversionValues: result[9]! as bool,
+      analyticsEnabled: result[10]! as bool,
     );
   }
 
@@ -220,7 +225,7 @@ class OptionsData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(apiUrl, other.apiUrl) && _deepEquals(flushIntervalSeconds, other.flushIntervalSeconds) && _deepEquals(flushAt, other.flushAt) && _deepEquals(maxQueuedEvents, other.maxQueuedEvents) && _deepEquals(logLevel, other.logLevel) && _deepEquals(observePurchases, other.observePurchases) && _deepEquals(apnsSandbox, other.apnsSandbox) && _deepEquals(autoCapture, other.autoCapture) && _deepEquals(collectAppleAdsAttribution, other.collectAppleAdsAttribution) && _deepEquals(conversionValues, other.conversionValues);
+    return _deepEquals(apiUrl, other.apiUrl) && _deepEquals(flushIntervalSeconds, other.flushIntervalSeconds) && _deepEquals(flushAt, other.flushAt) && _deepEquals(maxQueuedEvents, other.maxQueuedEvents) && _deepEquals(logLevel, other.logLevel) && _deepEquals(observePurchases, other.observePurchases) && _deepEquals(apnsSandbox, other.apnsSandbox) && _deepEquals(autoCapture, other.autoCapture) && _deepEquals(collectAppleAdsAttribution, other.collectAppleAdsAttribution) && _deepEquals(conversionValues, other.conversionValues) && _deepEquals(analyticsEnabled, other.analyticsEnabled);
   }
 
   @override
@@ -229,7 +234,7 @@ class OptionsData {
 
   @override
   String toString() {
-    return 'OptionsData(apiUrl: $apiUrl, flushIntervalSeconds: $flushIntervalSeconds, flushAt: $flushAt, maxQueuedEvents: $maxQueuedEvents, logLevel: $logLevel, observePurchases: $observePurchases, apnsSandbox: $apnsSandbox, autoCapture: $autoCapture, collectAppleAdsAttribution: $collectAppleAdsAttribution, conversionValues: $conversionValues)';
+    return 'OptionsData(apiUrl: $apiUrl, flushIntervalSeconds: $flushIntervalSeconds, flushAt: $flushAt, maxQueuedEvents: $maxQueuedEvents, logLevel: $logLevel, observePurchases: $observePurchases, apnsSandbox: $apnsSandbox, autoCapture: $autoCapture, collectAppleAdsAttribution: $collectAppleAdsAttribution, conversionValues: $conversionValues, analyticsEnabled: $analyticsEnabled)';
   }
 }
 
@@ -1312,6 +1317,41 @@ class SnagHostApi {
     )
     ;
     return pigeonVar_replyValue as String?;
+  }
+
+  Future<void> setAnalyticsEnabled(bool enabled) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.setAnalyticsEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<bool> isAnalyticsEnabled() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.isAnalyticsEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 
   Future<void> track(String name, Map<String, Object?> properties) async {

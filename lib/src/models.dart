@@ -19,6 +19,7 @@ class SnagOptions {
     this.autoCapture = true,
     this.collectAppleAdsAttribution = true,
     this.conversionValues = true,
+    this.analyticsEnabled = true,
   });
 
   /// API base URL. Local development: `http://localhost:8010` (iOS simulator) or `http://10.0.2.2:8010` (Android emulator).
@@ -53,6 +54,11 @@ class SnagOptions {
   /// should, or they overwrite each other. Default true.
   final bool conversionValues;
 
+  /// Whether analytics and ads data is collected before your app has called [Snag.setAnalyticsEnabled]. Set false
+  /// to collect nothing until the user consents. Once `setAnalyticsEnabled` has been called, its value is
+  /// remembered and this is ignored. Default true.
+  final bool analyticsEnabled;
+
   @internal
   OptionsData toData() => OptionsData(
     apiUrl: apiUrl,
@@ -65,6 +71,7 @@ class SnagOptions {
     autoCapture: autoCapture,
     collectAppleAdsAttribution: collectAppleAdsAttribution,
     conversionValues: conversionValues,
+    analyticsEnabled: analyticsEnabled,
   );
 }
 

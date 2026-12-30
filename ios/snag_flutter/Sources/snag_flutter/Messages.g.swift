@@ -236,6 +236,7 @@ struct OptionsData: Hashable, CustomStringConvertible {
   var autoCapture: Bool
   var collectAppleAdsAttribution: Bool
   var conversionValues: Bool
+  var analyticsEnabled: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -250,6 +251,7 @@ struct OptionsData: Hashable, CustomStringConvertible {
     let autoCapture = pigeonVar_list[7] as! Bool
     let collectAppleAdsAttribution = pigeonVar_list[8] as! Bool
     let conversionValues = pigeonVar_list[9] as! Bool
+    let analyticsEnabled = pigeonVar_list[10] as! Bool
 
     return OptionsData(
       apiUrl: apiUrl,
@@ -261,7 +263,8 @@ struct OptionsData: Hashable, CustomStringConvertible {
       apnsSandbox: apnsSandbox,
       autoCapture: autoCapture,
       collectAppleAdsAttribution: collectAppleAdsAttribution,
-      conversionValues: conversionValues
+      conversionValues: conversionValues,
+      analyticsEnabled: analyticsEnabled
     )
   }
   func toList() -> [Any?] {
@@ -276,13 +279,14 @@ struct OptionsData: Hashable, CustomStringConvertible {
       autoCapture,
       collectAppleAdsAttribution,
       conversionValues,
+      analyticsEnabled,
     ]
   }
   static func == (lhs: OptionsData, rhs: OptionsData) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.apiUrl, rhs.apiUrl) && MessagesPigeonInternal.deepEquals(lhs.flushIntervalSeconds, rhs.flushIntervalSeconds) && MessagesPigeonInternal.deepEquals(lhs.flushAt, rhs.flushAt) && MessagesPigeonInternal.deepEquals(lhs.maxQueuedEvents, rhs.maxQueuedEvents) && MessagesPigeonInternal.deepEquals(lhs.logLevel, rhs.logLevel) && MessagesPigeonInternal.deepEquals(lhs.observePurchases, rhs.observePurchases) && MessagesPigeonInternal.deepEquals(lhs.apnsSandbox, rhs.apnsSandbox) && MessagesPigeonInternal.deepEquals(lhs.autoCapture, rhs.autoCapture) && MessagesPigeonInternal.deepEquals(lhs.collectAppleAdsAttribution, rhs.collectAppleAdsAttribution) && MessagesPigeonInternal.deepEquals(lhs.conversionValues, rhs.conversionValues)
+    return MessagesPigeonInternal.deepEquals(lhs.apiUrl, rhs.apiUrl) && MessagesPigeonInternal.deepEquals(lhs.flushIntervalSeconds, rhs.flushIntervalSeconds) && MessagesPigeonInternal.deepEquals(lhs.flushAt, rhs.flushAt) && MessagesPigeonInternal.deepEquals(lhs.maxQueuedEvents, rhs.maxQueuedEvents) && MessagesPigeonInternal.deepEquals(lhs.logLevel, rhs.logLevel) && MessagesPigeonInternal.deepEquals(lhs.observePurchases, rhs.observePurchases) && MessagesPigeonInternal.deepEquals(lhs.apnsSandbox, rhs.apnsSandbox) && MessagesPigeonInternal.deepEquals(lhs.autoCapture, rhs.autoCapture) && MessagesPigeonInternal.deepEquals(lhs.collectAppleAdsAttribution, rhs.collectAppleAdsAttribution) && MessagesPigeonInternal.deepEquals(lhs.conversionValues, rhs.conversionValues) && MessagesPigeonInternal.deepEquals(lhs.analyticsEnabled, rhs.analyticsEnabled)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -297,10 +301,11 @@ struct OptionsData: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: autoCapture, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: collectAppleAdsAttribution, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: conversionValues, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: analyticsEnabled, hasher: &hasher)
   }
 
   public var description: String {
-    return "OptionsData(apiUrl: \(String(describing: apiUrl)), flushIntervalSeconds: \(String(describing: flushIntervalSeconds)), flushAt: \(String(describing: flushAt)), maxQueuedEvents: \(String(describing: maxQueuedEvents)), logLevel: \(String(describing: logLevel)), observePurchases: \(String(describing: observePurchases)), apnsSandbox: \(String(describing: apnsSandbox)), autoCapture: \(String(describing: autoCapture)), collectAppleAdsAttribution: \(String(describing: collectAppleAdsAttribution)), conversionValues: \(String(describing: conversionValues)))"
+    return "OptionsData(apiUrl: \(String(describing: apiUrl)), flushIntervalSeconds: \(String(describing: flushIntervalSeconds)), flushAt: \(String(describing: flushAt)), maxQueuedEvents: \(String(describing: maxQueuedEvents)), logLevel: \(String(describing: logLevel)), observePurchases: \(String(describing: observePurchases)), apnsSandbox: \(String(describing: apnsSandbox)), autoCapture: \(String(describing: autoCapture)), collectAppleAdsAttribution: \(String(describing: collectAppleAdsAttribution)), conversionValues: \(String(describing: conversionValues)), analyticsEnabled: \(String(describing: analyticsEnabled)))"
   }
 }
 
@@ -1138,6 +1143,8 @@ protocol SnagHostApi {
   func deleteUser() async throws
   func currentUser() throws -> UserData?
   func appAccountToken() throws -> String?
+  func setAnalyticsEnabled(enabled: Bool) throws
+  func isAnalyticsEnabled() throws -> Bool
   func track(name: String, properties: [String: Any?]) throws
   func flush() async throws
   func screen(name: String, properties: [String: Any?]) throws
@@ -1337,6 +1344,34 @@ class SnagHostApiSetup {
       }
     } else {
       appAccountTokenChannel.setMessageHandler(nil)
+    }
+    let setAnalyticsEnabledChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.setAnalyticsEnabled\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setAnalyticsEnabledChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let enabledArg = args[0] as! Bool
+        do {
+          try api.setAnalyticsEnabled(enabled: enabledArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setAnalyticsEnabledChannel.setMessageHandler(nil)
+    }
+    let isAnalyticsEnabledChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.isAnalyticsEnabled\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      isAnalyticsEnabledChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.isAnalyticsEnabled()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      isAnalyticsEnabledChannel.setMessageHandler(nil)
     }
     let trackChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.track\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

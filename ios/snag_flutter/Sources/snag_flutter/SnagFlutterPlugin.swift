@@ -44,7 +44,8 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
             observePurchases: options.observePurchases,
             collectAppleAdsAttribution: options.collectAppleAdsAttribution,
             autoCapture: options.autoCapture,
-            conversionValues: options.conversionValues
+            conversionValues: options.conversionValues,
+            analyticsEnabled: options.analyticsEnabled
         ))
         // These live on the configured instance, so set them after configure.
         let api = flutterApi
@@ -80,6 +81,10 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     func currentUser() throws -> UserData? { Snag.currentUser?.data }
 
     func appAccountToken() throws -> String? { Snag.appAccountToken?.uuidString.lowercased() }
+
+    func setAnalyticsEnabled(enabled: Bool) throws { Snag.setAnalyticsEnabled(enabled) }
+
+    func isAnalyticsEnabled() throws -> Bool { Snag.isAnalyticsEnabled }
 
     func track(name: String, properties: [String: Any?]) throws {
         Snag.track(name, properties: properties.json)

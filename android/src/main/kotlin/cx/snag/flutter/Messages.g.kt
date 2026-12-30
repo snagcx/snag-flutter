@@ -288,7 +288,8 @@ data class OptionsData (
   val apnsSandbox: Boolean? = null,
   val autoCapture: Boolean,
   val collectAppleAdsAttribution: Boolean,
-  val conversionValues: Boolean
+  val conversionValues: Boolean,
+  val analyticsEnabled: Boolean
 )
  {
   companion object {
@@ -303,7 +304,8 @@ data class OptionsData (
       val autoCapture = pigeonVar_list[7] as Boolean
       val collectAppleAdsAttribution = pigeonVar_list[8] as Boolean
       val conversionValues = pigeonVar_list[9] as Boolean
-      return OptionsData(apiUrl, flushIntervalSeconds, flushAt, maxQueuedEvents, logLevel, observePurchases, apnsSandbox, autoCapture, collectAppleAdsAttribution, conversionValues)
+      val analyticsEnabled = pigeonVar_list[10] as Boolean
+      return OptionsData(apiUrl, flushIntervalSeconds, flushAt, maxQueuedEvents, logLevel, observePurchases, apnsSandbox, autoCapture, collectAppleAdsAttribution, conversionValues, analyticsEnabled)
     }
   }
   fun toList(): List<Any?> {
@@ -318,6 +320,7 @@ data class OptionsData (
       autoCapture,
       collectAppleAdsAttribution,
       conversionValues,
+      analyticsEnabled,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -328,7 +331,7 @@ data class OptionsData (
       return true
     }
     val other = other as OptionsData
-    return MessagesPigeonUtils.deepEquals(this.apiUrl, other.apiUrl) && MessagesPigeonUtils.deepEquals(this.flushIntervalSeconds, other.flushIntervalSeconds) && MessagesPigeonUtils.deepEquals(this.flushAt, other.flushAt) && MessagesPigeonUtils.deepEquals(this.maxQueuedEvents, other.maxQueuedEvents) && MessagesPigeonUtils.deepEquals(this.logLevel, other.logLevel) && MessagesPigeonUtils.deepEquals(this.observePurchases, other.observePurchases) && MessagesPigeonUtils.deepEquals(this.apnsSandbox, other.apnsSandbox) && MessagesPigeonUtils.deepEquals(this.autoCapture, other.autoCapture) && MessagesPigeonUtils.deepEquals(this.collectAppleAdsAttribution, other.collectAppleAdsAttribution) && MessagesPigeonUtils.deepEquals(this.conversionValues, other.conversionValues)
+    return MessagesPigeonUtils.deepEquals(this.apiUrl, other.apiUrl) && MessagesPigeonUtils.deepEquals(this.flushIntervalSeconds, other.flushIntervalSeconds) && MessagesPigeonUtils.deepEquals(this.flushAt, other.flushAt) && MessagesPigeonUtils.deepEquals(this.maxQueuedEvents, other.maxQueuedEvents) && MessagesPigeonUtils.deepEquals(this.logLevel, other.logLevel) && MessagesPigeonUtils.deepEquals(this.observePurchases, other.observePurchases) && MessagesPigeonUtils.deepEquals(this.apnsSandbox, other.apnsSandbox) && MessagesPigeonUtils.deepEquals(this.autoCapture, other.autoCapture) && MessagesPigeonUtils.deepEquals(this.collectAppleAdsAttribution, other.collectAppleAdsAttribution) && MessagesPigeonUtils.deepEquals(this.conversionValues, other.conversionValues) && MessagesPigeonUtils.deepEquals(this.analyticsEnabled, other.analyticsEnabled)
   }
 
   override fun hashCode(): Int {
@@ -343,10 +346,11 @@ data class OptionsData (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.autoCapture)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.collectAppleAdsAttribution)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.conversionValues)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.analyticsEnabled)
     return result
   }
   override fun toString(): String {
-    return "OptionsData(apiUrl=$apiUrl, flushIntervalSeconds=$flushIntervalSeconds, flushAt=$flushAt, maxQueuedEvents=$maxQueuedEvents, logLevel=$logLevel, observePurchases=$observePurchases, apnsSandbox=$apnsSandbox, autoCapture=$autoCapture, collectAppleAdsAttribution=$collectAppleAdsAttribution, conversionValues=$conversionValues)"
+    return "OptionsData(apiUrl=$apiUrl, flushIntervalSeconds=$flushIntervalSeconds, flushAt=$flushAt, maxQueuedEvents=$maxQueuedEvents, logLevel=$logLevel, observePurchases=$observePurchases, apnsSandbox=$apnsSandbox, autoCapture=$autoCapture, collectAppleAdsAttribution=$collectAppleAdsAttribution, conversionValues=$conversionValues, analyticsEnabled=$analyticsEnabled)"
   }
 }
 
@@ -1183,6 +1187,8 @@ interface SnagHostApi {
   suspend fun deleteUser()
   fun currentUser(): UserData?
   fun appAccountToken(): String?
+  fun setAnalyticsEnabled(enabled: Boolean)
+  fun isAnalyticsEnabled(): Boolean
   fun track(name: String, properties: Map<String, Any?>)
   suspend fun flush()
   fun screen(name: String, properties: Map<String, Any?>)
@@ -1399,6 +1405,39 @@ interface SnagHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.appAccountToken())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.setAnalyticsEnabled$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val enabledArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setAnalyticsEnabled(enabledArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.isAnalyticsEnabled$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.isAnalyticsEnabled())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

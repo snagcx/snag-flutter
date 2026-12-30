@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.11
+      ref: 0.2.12
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -294,6 +294,25 @@ own native code replaces `UNUserNotificationCenter.current().delegate` after lau
 
 On Android, the plugin also picks up a Snag notification tap from the launch intent, including one that arrives
 before `configure` runs. Passing the same tap to `handleNotification` as well is fine: it is counted and routed once.
+
+### Consent
+
+For a consent screen, one switch turns analytics and ads data on or off for the user. The choice is remembered
+across launches.
+
+```dart
+// Collect nothing until the user agrees:
+await Snag.configure('pk_live_...', options: const SnagOptions(analyticsEnabled: false));
+await Snag.setAnalyticsEnabled(true);   // they agreed
+await Snag.setAnalyticsEnabled(false);  // they declined, or changed their mind later
+final on = await Snag.isAnalyticsEnabled;
+```
+
+Off stops events (`track`, screens, onboarding, paywalls, levels, `app_opened`), ad revenue, attribution, iOS
+conversion values and the `snag_flutter_ads` ad context, and deletes events still waiting to be sent. Support chat,
+in-app messages, offers, the cancel flow, referrals, feature flags, push and purchase status keep working, so a
+session with the device details is still opened. It doesn't delete what Snag already has: `Snag.deleteUser()` does
+that. Without `analyticsEnabled: false`, data is collected until you call `setAnalyticsEnabled(false)`.
 
 ### Conversion values (iOS)
 
