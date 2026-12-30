@@ -1,6 +1,6 @@
 name: snag_flutter_ads
 description: "SnagAds for Flutter: sends the device's ad context so Snag can forward installs, trials and purchases to Meta from its servers. Use with snag_flutter."
-version: 0.2.7
+version: 0.2.8
 homepage: https://snag.cx
 repository: https://github.com/snagcx/snag-flutter
 

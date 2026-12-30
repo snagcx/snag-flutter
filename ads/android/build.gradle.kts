@@ -1,5 +1,5 @@
 group = "cx.snag.flutter.ads"
-version = "0.2.7"
+version = "0.2.8"
 
 buildscript {
     val kotlinVersion = "2.4.20"
