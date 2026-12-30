@@ -1,3 +1,9 @@
+## 0.2.14 — 2026-12-30
+
+* Fixed: switching analytics off and back on in the same session recorded a second `app_opened`. A session now
+  has one.
+* Requires the native Snag iOS SDK 0.2.11 and bundles Android SDK 0.2.9.
+
 ## 0.2.13 — 2026-12-30
 
 * Fixed: an event tracked just before `setAnalyticsEnabled(false)` could still be sent when a flush ran straight
