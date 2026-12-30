@@ -17,6 +17,8 @@ class SnagOptions {
     this.observePurchases = true,
     this.apnsSandbox,
     this.autoCapture = true,
+    this.collectAppleAdsAttribution = true,
+    this.conversionValues = true,
   });
 
   /// API base URL. Local development: `http://localhost:8010` (iOS simulator) or `http://10.0.2.2:8010` (Android emulator).
@@ -42,6 +44,15 @@ class SnagOptions {
   /// funnels and churn risk. Screens, onboarding and paywalls are only recorded when you call their methods.
   final bool autoCapture;
 
+  /// iOS only: send this install's Apple Ads attribution token (AdServices) to Snag once, so Snag can show which
+  /// campaign and keyword brought each user. No ATT prompt needed. Default true.
+  final bool collectAppleAdsAttribution;
+
+  /// iOS only: let Snag set SKAdNetwork and AdAttributionKit conversion values from the schema in your dashboard.
+  /// Turn it off when another SDK (an attribution provider, or the Meta or TikTok SDK) already sets them: only one
+  /// should, or they overwrite each other. Default true.
+  final bool conversionValues;
+
   @internal
   OptionsData toData() => OptionsData(
     apiUrl: apiUrl,
@@ -52,6 +63,8 @@ class SnagOptions {
     observePurchases: observePurchases,
     apnsSandbox: apnsSandbox,
     autoCapture: autoCapture,
+    collectAppleAdsAttribution: collectAppleAdsAttribution,
+    conversionValues: conversionValues,
   );
 }
 

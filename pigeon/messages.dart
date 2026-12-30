@@ -34,6 +34,8 @@ class OptionsData {
     required this.observePurchases,
     this.apnsSandbox,
     required this.autoCapture,
+    required this.collectAppleAdsAttribution,
+    required this.conversionValues,
   });
   String apiUrl;
   double flushIntervalSeconds;
@@ -43,6 +45,8 @@ class OptionsData {
   bool observePurchases;
   bool? apnsSandbox;
   bool autoCapture;
+  bool collectAppleAdsAttribution;
+  bool conversionValues;
 }
 
 class TraitsData {

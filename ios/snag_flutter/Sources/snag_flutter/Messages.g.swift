@@ -234,6 +234,8 @@ struct OptionsData: Hashable, CustomStringConvertible {
   var observePurchases: Bool
   var apnsSandbox: Bool? = nil
   var autoCapture: Bool
+  var collectAppleAdsAttribution: Bool
+  var conversionValues: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -246,6 +248,8 @@ struct OptionsData: Hashable, CustomStringConvertible {
     let observePurchases = pigeonVar_list[5] as! Bool
     let apnsSandbox: Bool? = nilOrValue(pigeonVar_list[6])
     let autoCapture = pigeonVar_list[7] as! Bool
+    let collectAppleAdsAttribution = pigeonVar_list[8] as! Bool
+    let conversionValues = pigeonVar_list[9] as! Bool
 
     return OptionsData(
       apiUrl: apiUrl,
@@ -255,7 +259,9 @@ struct OptionsData: Hashable, CustomStringConvertible {
       logLevel: logLevel,
       observePurchases: observePurchases,
       apnsSandbox: apnsSandbox,
-      autoCapture: autoCapture
+      autoCapture: autoCapture,
+      collectAppleAdsAttribution: collectAppleAdsAttribution,
+      conversionValues: conversionValues
     )
   }
   func toList() -> [Any?] {
@@ -268,13 +274,15 @@ struct OptionsData: Hashable, CustomStringConvertible {
       observePurchases,
       apnsSandbox,
       autoCapture,
+      collectAppleAdsAttribution,
+      conversionValues,
     ]
   }
   static func == (lhs: OptionsData, rhs: OptionsData) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.apiUrl, rhs.apiUrl) && MessagesPigeonInternal.deepEquals(lhs.flushIntervalSeconds, rhs.flushIntervalSeconds) && MessagesPigeonInternal.deepEquals(lhs.flushAt, rhs.flushAt) && MessagesPigeonInternal.deepEquals(lhs.maxQueuedEvents, rhs.maxQueuedEvents) && MessagesPigeonInternal.deepEquals(lhs.logLevel, rhs.logLevel) && MessagesPigeonInternal.deepEquals(lhs.observePurchases, rhs.observePurchases) && MessagesPigeonInternal.deepEquals(lhs.apnsSandbox, rhs.apnsSandbox) && MessagesPigeonInternal.deepEquals(lhs.autoCapture, rhs.autoCapture)
+    return MessagesPigeonInternal.deepEquals(lhs.apiUrl, rhs.apiUrl) && MessagesPigeonInternal.deepEquals(lhs.flushIntervalSeconds, rhs.flushIntervalSeconds) && MessagesPigeonInternal.deepEquals(lhs.flushAt, rhs.flushAt) && MessagesPigeonInternal.deepEquals(lhs.maxQueuedEvents, rhs.maxQueuedEvents) && MessagesPigeonInternal.deepEquals(lhs.logLevel, rhs.logLevel) && MessagesPigeonInternal.deepEquals(lhs.observePurchases, rhs.observePurchases) && MessagesPigeonInternal.deepEquals(lhs.apnsSandbox, rhs.apnsSandbox) && MessagesPigeonInternal.deepEquals(lhs.autoCapture, rhs.autoCapture) && MessagesPigeonInternal.deepEquals(lhs.collectAppleAdsAttribution, rhs.collectAppleAdsAttribution) && MessagesPigeonInternal.deepEquals(lhs.conversionValues, rhs.conversionValues)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -287,10 +295,12 @@ struct OptionsData: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: observePurchases, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: apnsSandbox, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: autoCapture, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: collectAppleAdsAttribution, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: conversionValues, hasher: &hasher)
   }
 
   public var description: String {
-    return "OptionsData(apiUrl: \(String(describing: apiUrl)), flushIntervalSeconds: \(String(describing: flushIntervalSeconds)), flushAt: \(String(describing: flushAt)), maxQueuedEvents: \(String(describing: maxQueuedEvents)), logLevel: \(String(describing: logLevel)), observePurchases: \(String(describing: observePurchases)), apnsSandbox: \(String(describing: apnsSandbox)), autoCapture: \(String(describing: autoCapture)))"
+    return "OptionsData(apiUrl: \(String(describing: apiUrl)), flushIntervalSeconds: \(String(describing: flushIntervalSeconds)), flushAt: \(String(describing: flushAt)), maxQueuedEvents: \(String(describing: maxQueuedEvents)), logLevel: \(String(describing: logLevel)), observePurchases: \(String(describing: observePurchases)), apnsSandbox: \(String(describing: apnsSandbox)), autoCapture: \(String(describing: autoCapture)), collectAppleAdsAttribution: \(String(describing: collectAppleAdsAttribution)), conversionValues: \(String(describing: conversionValues)))"
   }
 }
 

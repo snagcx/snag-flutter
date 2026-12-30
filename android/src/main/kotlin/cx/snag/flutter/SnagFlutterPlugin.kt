@@ -51,6 +51,11 @@ import kotlin.coroutines.resumeWithException
 
 /** Bridges the Dart `Snag` API to the native Android SDK (cx.snag). */
 class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegistry.NewIntentListener {
+    private companion object {
+        /** The plugin instance (one per Flutter engine) that configured Snag last: Snag's callbacks point at it. */
+        @Volatile var owner: SnagFlutterPlugin? = null
+    }
+
     private lateinit var context: Context
     private var flutterApi: SnagFlutterApi? = null
     private var activityBinding: ActivityPluginBinding? = null
@@ -71,6 +76,10 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         SnagHostApi.setUp(binding.binaryMessenger, null)
         flutterApi = null
+        // Snag's callbacks are global. Another engine going away (a push plugin's background isolate, an
+        // add-to-app screen) must not clear the ones the app's own engine set.
+        if (owner != null && owner !== this) return
+        owner = null
         Snag.onUserChange = null
         Snag.onUnreadCountChange = null
         setFlagsListening(false)
@@ -114,6 +123,7 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
         )
         // Passing the activity lets in-app messages show over the screen that's already open.
         Snag.configure(activity ?: context, appKey, opts)
+        owner = this
         Snag.onUserChange = { user -> toDart { onUserChange(user.toData()) } }
         Snag.onUnreadCountChange = { n -> toDart { onUnreadCountChange(n.toLong()) } }
         pendingIntent?.let { pendingIntent = null; Snag.handleNotificationIntent(it) }

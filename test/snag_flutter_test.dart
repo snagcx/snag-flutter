@@ -86,7 +86,16 @@ void main() {
     expect(opts.logLevel, LogLevelData.debug);
     expect(opts.observePurchases, isTrue);
     expect(opts.autoCapture, isTrue);
+    expect(opts.conversionValues, isTrue);
+    expect(opts.collectAppleAdsAttribution, isTrue);
     expect(host.calls['setHandlers'], [false, false, false, false, false]);
+  });
+
+  test('conversion values and Apple Ads attribution can be turned off', () async {
+    await Snag.configure('pk_test_1', options: const SnagOptions(conversionValues: false, collectAppleAdsAttribution: false));
+    final opts = host.calls['configure']![1] as OptionsData;
+    expect(opts.conversionValues, isFalse);
+    expect(opts.collectAppleAdsAttribution, isFalse);
   });
 
   test('autoCapture can be turned off', () async {

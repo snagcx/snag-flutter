@@ -14,18 +14,18 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.8
+      ref: 0.2.9
   snag_flutter_ads:
     git:
       url: https://github.com/snagcx/snag-flutter.git
       path: ads
-      ref: 0.2.8
+      ref: 0.2.9
 ```
 
 ## Use
 
 ```dart
-await Snag.configure(appKey: 'pk_live_…');
+await Snag.configure('pk_live_…');
 await SnagAds.enable();
 
 // iOS: Snag never shows the tracking prompt. Show it yourself, then:

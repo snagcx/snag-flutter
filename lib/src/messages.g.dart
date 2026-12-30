@@ -153,6 +153,8 @@ class OptionsData {
     required this.observePurchases,
     this.apnsSandbox,
     required this.autoCapture,
+    required this.collectAppleAdsAttribution,
+    required this.conversionValues,
   });
 
   String apiUrl;
@@ -171,6 +173,10 @@ class OptionsData {
 
   bool autoCapture;
 
+  bool collectAppleAdsAttribution;
+
+  bool conversionValues;
+
   List<Object?> _toList() {
     return <Object?>[
       apiUrl,
@@ -181,6 +187,8 @@ class OptionsData {
       observePurchases,
       apnsSandbox,
       autoCapture,
+      collectAppleAdsAttribution,
+      conversionValues,
     ];
   }
 
@@ -198,6 +206,8 @@ class OptionsData {
       observePurchases: result[5]! as bool,
       apnsSandbox: result[6] as bool?,
       autoCapture: result[7]! as bool,
+      collectAppleAdsAttribution: result[8]! as bool,
+      conversionValues: result[9]! as bool,
     );
   }
 
@@ -210,7 +220,7 @@ class OptionsData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(apiUrl, other.apiUrl) && _deepEquals(flushIntervalSeconds, other.flushIntervalSeconds) && _deepEquals(flushAt, other.flushAt) && _deepEquals(maxQueuedEvents, other.maxQueuedEvents) && _deepEquals(logLevel, other.logLevel) && _deepEquals(observePurchases, other.observePurchases) && _deepEquals(apnsSandbox, other.apnsSandbox) && _deepEquals(autoCapture, other.autoCapture);
+    return _deepEquals(apiUrl, other.apiUrl) && _deepEquals(flushIntervalSeconds, other.flushIntervalSeconds) && _deepEquals(flushAt, other.flushAt) && _deepEquals(maxQueuedEvents, other.maxQueuedEvents) && _deepEquals(logLevel, other.logLevel) && _deepEquals(observePurchases, other.observePurchases) && _deepEquals(apnsSandbox, other.apnsSandbox) && _deepEquals(autoCapture, other.autoCapture) && _deepEquals(collectAppleAdsAttribution, other.collectAppleAdsAttribution) && _deepEquals(conversionValues, other.conversionValues);
   }
 
   @override
@@ -219,7 +229,7 @@ class OptionsData {
 
   @override
   String toString() {
-    return 'OptionsData(apiUrl: $apiUrl, flushIntervalSeconds: $flushIntervalSeconds, flushAt: $flushAt, maxQueuedEvents: $maxQueuedEvents, logLevel: $logLevel, observePurchases: $observePurchases, apnsSandbox: $apnsSandbox, autoCapture: $autoCapture)';
+    return 'OptionsData(apiUrl: $apiUrl, flushIntervalSeconds: $flushIntervalSeconds, flushAt: $flushAt, maxQueuedEvents: $maxQueuedEvents, logLevel: $logLevel, observePurchases: $observePurchases, apnsSandbox: $apnsSandbox, autoCapture: $autoCapture, collectAppleAdsAttribution: $collectAppleAdsAttribution, conversionValues: $conversionValues)';
   }
 }
 

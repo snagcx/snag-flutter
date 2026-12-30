@@ -1,3 +1,18 @@
+## 0.2.9 — 2026-12-30
+
+* New `SnagOptions.conversionValues` (iOS): pass `false` when another SDK sets SKAdNetwork conversion values.
+  New `SnagOptions.collectAppleAdsAttribution` (iOS), which the native SDK already had.
+* Android: a second Flutter engine going away (a push plugin's background isolate, an add-to-app screen) no longer
+  switches off Snag's callbacks (deep links, paywall requests, notification opens, purchases, user and unread
+  changes) for the app's own engine.
+* iOS: adding Snag to an app people already use no longer counts them as new installs, and the privacy manifest
+  declares the system uptime and file timestamp APIs the SDK uses.
+* Android: offers work with Google Play Billing 8; a process started with no screen (a push or a background job)
+  no longer records `app_opened`; existing users aren't marked `first_open`; a notification tap passed to the SDK
+  twice counts once.
+* `deleteUser()` works on iOS since 0.2.5; the README said otherwise.
+* Requires the native Snag iOS SDK 0.2.7, and now stays below 0.3.0. Bundles the Android SDK 0.2.6.
+
 ## 0.2.8 — 2026-12-30
 
 * iOS: fixed `app_opened` sometimes being recorded twice on a cold launch when the first request to Snag was slow or

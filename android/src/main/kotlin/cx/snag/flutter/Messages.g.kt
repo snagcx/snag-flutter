@@ -286,7 +286,9 @@ data class OptionsData (
   val logLevel: LogLevelData,
   val observePurchases: Boolean,
   val apnsSandbox: Boolean? = null,
-  val autoCapture: Boolean
+  val autoCapture: Boolean,
+  val collectAppleAdsAttribution: Boolean,
+  val conversionValues: Boolean
 )
  {
   companion object {
@@ -299,7 +301,9 @@ data class OptionsData (
       val observePurchases = pigeonVar_list[5] as Boolean
       val apnsSandbox = pigeonVar_list[6] as Boolean?
       val autoCapture = pigeonVar_list[7] as Boolean
-      return OptionsData(apiUrl, flushIntervalSeconds, flushAt, maxQueuedEvents, logLevel, observePurchases, apnsSandbox, autoCapture)
+      val collectAppleAdsAttribution = pigeonVar_list[8] as Boolean
+      val conversionValues = pigeonVar_list[9] as Boolean
+      return OptionsData(apiUrl, flushIntervalSeconds, flushAt, maxQueuedEvents, logLevel, observePurchases, apnsSandbox, autoCapture, collectAppleAdsAttribution, conversionValues)
     }
   }
   fun toList(): List<Any?> {
@@ -312,6 +316,8 @@ data class OptionsData (
       observePurchases,
       apnsSandbox,
       autoCapture,
+      collectAppleAdsAttribution,
+      conversionValues,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -322,7 +328,7 @@ data class OptionsData (
       return true
     }
     val other = other as OptionsData
-    return MessagesPigeonUtils.deepEquals(this.apiUrl, other.apiUrl) && MessagesPigeonUtils.deepEquals(this.flushIntervalSeconds, other.flushIntervalSeconds) && MessagesPigeonUtils.deepEquals(this.flushAt, other.flushAt) && MessagesPigeonUtils.deepEquals(this.maxQueuedEvents, other.maxQueuedEvents) && MessagesPigeonUtils.deepEquals(this.logLevel, other.logLevel) && MessagesPigeonUtils.deepEquals(this.observePurchases, other.observePurchases) && MessagesPigeonUtils.deepEquals(this.apnsSandbox, other.apnsSandbox) && MessagesPigeonUtils.deepEquals(this.autoCapture, other.autoCapture)
+    return MessagesPigeonUtils.deepEquals(this.apiUrl, other.apiUrl) && MessagesPigeonUtils.deepEquals(this.flushIntervalSeconds, other.flushIntervalSeconds) && MessagesPigeonUtils.deepEquals(this.flushAt, other.flushAt) && MessagesPigeonUtils.deepEquals(this.maxQueuedEvents, other.maxQueuedEvents) && MessagesPigeonUtils.deepEquals(this.logLevel, other.logLevel) && MessagesPigeonUtils.deepEquals(this.observePurchases, other.observePurchases) && MessagesPigeonUtils.deepEquals(this.apnsSandbox, other.apnsSandbox) && MessagesPigeonUtils.deepEquals(this.autoCapture, other.autoCapture) && MessagesPigeonUtils.deepEquals(this.collectAppleAdsAttribution, other.collectAppleAdsAttribution) && MessagesPigeonUtils.deepEquals(this.conversionValues, other.conversionValues)
   }
 
   override fun hashCode(): Int {
@@ -335,10 +341,12 @@ data class OptionsData (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.observePurchases)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.apnsSandbox)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.autoCapture)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.collectAppleAdsAttribution)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.conversionValues)
     return result
   }
   override fun toString(): String {
-    return "OptionsData(apiUrl=$apiUrl, flushIntervalSeconds=$flushIntervalSeconds, flushAt=$flushAt, maxQueuedEvents=$maxQueuedEvents, logLevel=$logLevel, observePurchases=$observePurchases, apnsSandbox=$apnsSandbox, autoCapture=$autoCapture)"
+    return "OptionsData(apiUrl=$apiUrl, flushIntervalSeconds=$flushIntervalSeconds, flushAt=$flushAt, maxQueuedEvents=$maxQueuedEvents, logLevel=$logLevel, observePurchases=$observePurchases, apnsSandbox=$apnsSandbox, autoCapture=$autoCapture, collectAppleAdsAttribution=$collectAppleAdsAttribution, conversionValues=$conversionValues)"
   }
 }
 

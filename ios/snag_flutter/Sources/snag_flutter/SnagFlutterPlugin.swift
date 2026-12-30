@@ -30,7 +30,9 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
             apnsSandbox: options.apnsSandbox,
             logLevel: SnagLogLevel(rawValue: options.logLevel.rawValue) ?? .warning,
             observePurchases: options.observePurchases,
-            autoCapture: options.autoCapture
+            collectAppleAdsAttribution: options.collectAppleAdsAttribution,
+            autoCapture: options.autoCapture,
+            conversionValues: options.conversionValues
         ))
         // These live on the configured instance, so set them after configure.
         let api = flutterApi

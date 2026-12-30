@@ -1,3 +1,8 @@
+## 0.2.9 — 2026-12-30
+
+* Matches `snag_flutter` 0.2.9: Snag iOS SDK 0.2.7 (below 0.3.0) and `cx.snag:snag-ads` 0.2.6.
+* README: fixed the `Snag.configure` example.
+
 ## 0.2.8 — 2026-12-30
 
 * Matches `snag_flutter` 0.2.8: Snag iOS SDK 0.2.6. `cx.snag:snag-ads` stays 0.2.5.

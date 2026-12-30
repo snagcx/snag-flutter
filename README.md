@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.8
+      ref: 0.2.9
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -281,13 +281,23 @@ Snag.onNotificationOpened = (n) { /* route n.link yourself; otherwise reply push
 ```
 
 On Android, the plugin also picks up a Snag notification tap from the launch intent, including one that arrives
-before `configure` runs.
+before `configure` runs. Passing the same tap to `handleNotification` as well is fine: it is counted and routed once.
+
+### Conversion values (iOS)
+
+Snag sets SKAdNetwork and AdAttributionKit conversion values from the schema in your dashboard. If another SDK
+already sets them (an attribution provider, or the Meta or TikTok SDK), turn Snag's off so they don't overwrite
+each other:
+
+```dart
+await Snag.configure('pk_live_…', options: const SnagOptions(conversionValues: false));
+```
 
 ## Platform differences
 
 | | iOS | Android |
 |---|---|---|
-| `deleteUser()` | not available yet (throws `unsupported`) | ✓ |
+| `conversionValues`, `collectAppleAdsAttribution` options | ✓ | ignored |
 | `setPushToken` | APNs token as hex | FCM token |
 | `handleRemoteMessage` | reports only; show it via your notification delegate | shows the notification |
 | `apnsSandbox` option | ✓ | ignored |
