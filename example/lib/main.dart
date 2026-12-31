@@ -119,6 +119,7 @@ class _HomePageState extends State<HomePage> {
             OutlinedButton(onPressed: () => _run('Flush', Snag.flush), child: const Text('Flush events')),
             OutlinedButton(onPressed: Snag.presentMessenger, child: const Text('Messenger')),
             OutlinedButton(onPressed: Snag.presentHelpCenter, child: const Text('Help center')),
+            OutlinedButton(onPressed: Snag.presentFeedback, child: const Text('Feedback')),
             OutlinedButton(onPressed: () => _run('Cancel flow', Snag.presentCancelFlow), child: const Text('Cancel flow')),
             OutlinedButton(onPressed: Snag.checkForInAppMessages, child: const Text('Check in-app messages')),
             OutlinedButton(onPressed: Snag.referrals.presentSheet, child: const Text('Invite friends')),

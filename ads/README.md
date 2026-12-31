@@ -14,12 +14,12 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.19
+      ref: 0.2.20
   snag_flutter_ads:
     git:
       url: https://github.com/snagcx/snag-flutter.git
       path: ads
-      ref: 0.2.19
+      ref: 0.2.20
 ```
 
 ## Use

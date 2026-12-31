@@ -222,6 +222,10 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
         MainActor.assumeIsolated { Snag.presentArticle(id: id) }
     }
 
+    func presentFeedback() throws {
+        MainActor.assumeIsolated { Snag.presentFeedback() }
+    }
+
     @MainActor
     func presentCancelFlow() async throws -> CancelFlowResultData {
         let result = await withCheckedContinuation { cont in

@@ -1222,6 +1222,7 @@ interface SnagHostApi {
   fun presentMessenger(conversationId: String?, startNewConversation: Boolean)
   fun presentHelpCenter()
   fun presentArticle(id: String)
+  fun presentFeedback()
   suspend fun presentCancelFlow(): CancelFlowResultData
   fun setInAppMessagesPaused(paused: Boolean)
   fun checkForInAppMessages()
@@ -1930,6 +1931,22 @@ interface SnagHostApi {
             val idArg = args[0] as String
             val wrapped: List<Any?> = try {
               api.presentArticle(idArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.presentFeedback$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.presentFeedback()
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

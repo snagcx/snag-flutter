@@ -512,6 +512,10 @@ abstract final class Snag {
 
   static void presentArticle(String id) => _quiet(_host.presentArticle(id));
 
+  /// Opens the Feedback screen, where users post ideas and vote on them. Does nothing (and logs) when Feedback is
+  /// off for the app.
+  static void presentFeedback() => _quiet(_host.presentFeedback());
+
   // --- in-app messages ----------------------------------------------------------------------------------------
 
   /// Hold in-app messages (e.g. during onboarding or checkout). Waiting messages show once you resume.

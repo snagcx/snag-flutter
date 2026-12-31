@@ -294,6 +294,7 @@ abstract class SnagHostApi {
   void presentMessenger(String? conversationId, bool startNewConversation);
   void presentHelpCenter();
   void presentArticle(String id);
+  void presentFeedback();
   @async
   CancelFlowResultData presentCancelFlow();
 

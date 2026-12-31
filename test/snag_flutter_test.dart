@@ -297,6 +297,14 @@ void main() {
     expect(host.calls['presentMessenger'], ['cv_1', false]);
   });
 
+  test('presentFeedback reaches native and never throws', () async {
+    Snag.presentFeedback();
+    expect(host.calls['presentFeedback'], isEmpty);
+    host.failNext = PlatformException(code: 'not_configured');
+    Snag.presentFeedback();
+    await Future<void>.delayed(Duration.zero);
+  });
+
   test('cancel flow result maps to the public enum', () async {
     host.cancelResult = CancelFlowResultData.saved;
     expect(await Snag.presentCancelFlow(), SnagCancelFlowResult.saved);

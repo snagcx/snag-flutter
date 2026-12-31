@@ -1176,6 +1176,7 @@ protocol SnagHostApi {
   func presentMessenger(conversationId: String?, startNewConversation: Bool) throws
   func presentHelpCenter() throws
   func presentArticle(id: String) throws
+  func presentFeedback() throws
   func presentCancelFlow() async throws -> CancelFlowResultData
   func setInAppMessagesPaused(paused: Bool) throws
   func checkForInAppMessages() throws
@@ -1792,6 +1793,19 @@ class SnagHostApiSetup {
       }
     } else {
       presentArticleChannel.setMessageHandler(nil)
+    }
+    let presentFeedbackChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.presentFeedback\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      presentFeedbackChannel.setMessageHandler { _, reply in
+        do {
+          try api.presentFeedback()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      presentFeedbackChannel.setMessageHandler(nil)
     }
     let presentCancelFlowChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.presentCancelFlow\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

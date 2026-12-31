@@ -239,6 +239,8 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
 
     override fun presentArticle(id: String) = Snag.presentArticle(id, activity)
 
+    override fun presentFeedback() = Snag.presentFeedback(activity)
+
     override suspend fun presentCancelFlow(): CancelFlowResultData = suspendCancellableCoroutine { cont ->
         Snag.presentCancelFlow(activity) { r ->
             cont.resume(when (r) {

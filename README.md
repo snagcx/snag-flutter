@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.19
+      ref: 0.2.20
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -62,6 +62,18 @@ Snag.unreadCountChanges.listen((n) => setState(() => unread = n));
 // Appearance (defaults come from the dashboard)
 await Snag.setTheme(const SnagTheme(primary: Color(0xFF4F46E5)));
 ```
+
+### Feedback
+
+One screen where users suggest features and vote on them, see known issues and report a problem. Switch it on in
+the dashboard (Feedback); while it is off the call does nothing but log.
+
+```dart
+Snag.presentFeedback();
+```
+
+The messenger home shows a "Feedback" row too. Problem reports become conversations, so replies arrive in the
+messenger.
 
 ### In-app messages, offers and cancel flow
 

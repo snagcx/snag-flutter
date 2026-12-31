@@ -1,3 +1,10 @@
+## 0.2.20 — 2026-12-31
+
+* Feedback: `Snag.presentFeedback()` opens the Feedback screen, where users suggest features and vote on them, see
+  known issues and report a problem. Switch it on in the dashboard (Feedback); while it is off the call does
+  nothing but log. The messenger home shows a "Feedback" row too.
+* Requires Snag iOS 0.2.16 and bundles Snag Android 0.2.14.
+
 ## 0.2.19 — 2026-12-31
 
 * Android: one messenger at a time. Opening the messenger while it is already open (a reply notification tapped, a
