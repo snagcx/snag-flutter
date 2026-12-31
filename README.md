@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.14
+      ref: 0.2.15
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you

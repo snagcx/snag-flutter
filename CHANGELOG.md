@@ -1,3 +1,13 @@
+## 0.2.15 — 2026-12-31
+
+* Fixed on iOS and Android: `deleteUser()` followed straight away by `logout()` or `identify()` could erase the next
+  user and leave the one who asked in place, and a request that started in the middle of a logout or user switch
+  could pick up the previous user's saved session.
+* Android: notification taps the SDK can't prove it posted are routed with care, flags, real-time updates, chat
+  pages and on-screen messages no longer cross a logout or user switch, events are ordered by time, and the
+  real-time connection respects the kill switch. See the Android SDK 0.2.10 notes for the full list.
+* Requires the native Snag iOS SDK 0.2.12 and bundles Android SDK 0.2.10.
+
 ## 0.2.14 — 2026-12-30
 
 * Fixed: switching analytics off and back on in the same session recorded a second `app_opened`. A session now
