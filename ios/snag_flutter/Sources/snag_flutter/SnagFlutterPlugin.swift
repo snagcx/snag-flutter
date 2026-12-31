@@ -286,28 +286,16 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
             Snag.purchaseHandler = nil
         }
         if handlers.customReward {
-            // The native handler is synchronous and Dart's answer is async, so a reward Dart already granted is let
-            // through (and reported as redeemed); any other (the sheet's Redeem button) is passed to Dart, then
-            // redeemed again once Dart grants it.
-            let granted = grantedRewards
-            Snag.referrals.onCustomReward = { @MainActor (reward: SnagReferralReward) -> Bool in
-                if granted.take(reward.id) { return true }
-                let data = reward.data
-                Task { @MainActor in
-                    guard (try? await api.onCustomReward(reward: data)) == true else { return }
-                    granted.insert(reward.id)
-                    _ = try? await Snag.referrals.redeem(reward)
-                    _ = granted.take(reward.id)
-                }
-                return false
+            // The native SDK reserves the reward on Snag's servers, then waits here for Dart's answer.
+            Snag.referrals.onCustomReward = nil
+            Snag.referrals.onCustomRewardAsync = { @MainActor (reward: SnagReferralReward) async -> Bool in
+                (try? await api.onCustomReward(reward: reward.data)) == true
             }
         } else {
             Snag.referrals.onCustomReward = nil
+            Snag.referrals.onCustomRewardAsync = nil
         }
     }
-
-    /// Custom rewards Dart has granted, waiting for the native redeem to report them.
-    private let grantedRewards = GrantedRewards()
 
     // MARK: Retention
 
@@ -356,13 +344,6 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
     func redeemReferralReward(reward: ReferralRewardData) async throws -> Bool {
         let r = try reward.native
         guard r.isRedeemable else { return false }
-        if r.kind == "custom" && handlers.customReward {
-            // Ask Dart first; the native handler then lets this id through and Snag reports it as redeemed.
-            guard try await flutterApi.onCustomReward(reward: reward) else { return false }
-            grantedRewards.insert(r.id)
-            defer { _ = grantedRewards.take(r.id) }
-            do { return try await Snag.referrals.redeem(r) } catch { throw pigeonError(error) }
-        }
         do { return try await Snag.referrals.redeem(r) } catch { throw pigeonError(error) }
     }
 
@@ -417,15 +398,6 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
             flagsListener = nil
         }
     }
-}
-
-/// Reward ids Dart granted (main thread only in practice; locked anyway).
-private final class GrantedRewards: @unchecked Sendable {
-    private let lock = NSLock()
-    private var ids = Set<String>()
-    func insert(_ id: String) { lock.lock(); ids.insert(id); lock.unlock() }
-    /// Removes `id`; true when it was there.
-    func take(_ id: String) -> Bool { lock.lock(); defer { lock.unlock() }; return ids.remove(id) != nil }
 }
 
 /// Awaits a native completion handler; native errors become `PigeonError`s with a stable code.

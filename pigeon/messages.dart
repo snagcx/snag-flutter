@@ -320,7 +320,7 @@ abstract class SnagHostApi {
   bool handleReferralLink(String url);
   void shareReferral();
 
-  /// `custom` rewards: the plugin asks Dart (SnagFlutterApi.onCustomReward) first, then lets native report it.
+  /// `custom` rewards: native reserves the reward on Snag's servers, then asks Dart (SnagFlutterApi.onCustomReward).
   @async
   bool redeemReferralReward(ReferralRewardData reward);
   void markReferralRewardShown(ReferralRewardData reward);

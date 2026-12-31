@@ -6,7 +6,7 @@ import PackageDescription
 // path) builds against a local checkout instead.
 let snagPath = Context.environment["SNAG_IOS_PATH"]
 let snagDependency: Package.Dependency = snagPath.map { .package(name: "snag-ios", path: $0) }
-    ?? .package(url: "https://github.com/snagcx/snag-ios", .upToNextMinor(from: "0.2.12"))
+    ?? .package(url: "https://github.com/snagcx/snag-ios", .upToNextMinor(from: "0.2.13"))
 
 let package = Package(
     name: "snag_flutter_ads",

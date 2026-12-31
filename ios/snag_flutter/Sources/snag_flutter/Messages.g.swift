@@ -1189,7 +1189,7 @@ protocol SnagHostApi {
   /// True when `url` is a Snag referral link (then claimed in the background, or the sheet opens).
   func handleReferralLink(url: String) throws -> Bool
   func shareReferral() throws
-  /// `custom` rewards: the plugin asks Dart (SnagFlutterApi.onCustomReward) first, then lets native report it.
+  /// `custom` rewards: native reserves the reward on Snag's servers, then asks Dart (SnagFlutterApi.onCustomReward).
   func redeemReferralReward(reward: ReferralRewardData) async throws -> Bool
   func markReferralRewardShown(reward: ReferralRewardData) throws
   func presentReferralSheet() throws
@@ -1969,7 +1969,7 @@ class SnagHostApiSetup {
     } else {
       shareReferralChannel.setMessageHandler(nil)
     }
-    /// `custom` rewards: the plugin asks Dart (SnagFlutterApi.onCustomReward) first, then lets native report it.
+    /// `custom` rewards: native reserves the reward on Snag's servers, then asks Dart (SnagFlutterApi.onCustomReward).
     let redeemReferralRewardChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.redeemReferralReward\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       redeemReferralRewardChannel.setMessageHandler { message, reply in

@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.16
+      ref: 0.2.17
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -351,10 +351,11 @@ await Snag.configure('pk_live_…', options: const SnagOptions(conversionValues:
 `shouldShowInAppMessage` from the native SDKs isn't bridged: the native SDKs need an immediate answer, and a
 call into Dart can't give one. Use `setInAppMessagesPaused` instead.
 
-`Snag.referrals.onCustomReward` is bridged even though the native handlers answer synchronously: for `redeem()` the
-plugin asks Dart first and then lets the native SDK report the reward; for the native sheet's Redeem button it
-forwards the reward to Dart and reports it as redeemed once your handler returns true (the sheet doesn't show it as
-redeemed until it's reopened).
+`Snag.referrals.onCustomReward` runs after the native SDK has reserved the reward on Snag's servers, for `redeem()`
+and for the native sheet's Redeem button alike, so a reward is granted once however often Redeem is tapped and on
+however many of the user's devices. If your handler returns false or throws, the reservation is given back; if the
+app is killed in the middle of a grant the reward can be tried again about two minutes later, so key what you grant
+on `reward.id`.
 
 ## Example app
 

@@ -648,7 +648,8 @@ final class SnagReferrals {
   void presentSheet() => Snag._quiet(Snag._host.presentReferralSheet());
 
   /// Grants `custom` rewards (the dashboard's value is in [SnagReferralReward.value]). Return true when granted;
-  /// Snag then reports the reward as redeemed. Called for [redeem] and for the sheet's Redeem button.
+  /// Snag then reports the reward as redeemed. Called for [redeem] and for the sheet's Redeem button, after the
+  /// reward is reserved on Snag's servers, so once per reward; key what you grant on the reward's id all the same.
   set onCustomReward(FutureOr<bool> Function(SnagReferralReward reward)? handler) {
     Snag._onCustomReward = handler;
     Snag._ensureReceiver();

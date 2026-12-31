@@ -1235,7 +1235,7 @@ interface SnagHostApi {
   /** True when `url` is a Snag referral link (then claimed in the background, or the sheet opens). */
   fun handleReferralLink(url: String): Boolean
   fun shareReferral()
-  /** `custom` rewards: the plugin asks Dart (SnagFlutterApi.onCustomReward) first, then lets native report it. */
+  /** `custom` rewards: native reserves the reward on Snag's servers, then asks Dart (SnagFlutterApi.onCustomReward). */
   suspend fun redeemReferralReward(reward: ReferralRewardData): Boolean
   fun markReferralRewardShown(reward: ReferralRewardData)
   fun presentReferralSheet()

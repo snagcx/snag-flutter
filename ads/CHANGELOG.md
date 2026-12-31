@@ -1,3 +1,7 @@
+## 0.2.17 — 2026-12-31
+
+* Matches `snag_flutter` 0.2.17. No changes to this package.
+
 ## 0.2.16 — 2026-12-31
 
 * Matches `snag_flutter` 0.2.16. No changes to this package.

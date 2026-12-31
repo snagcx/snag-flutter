@@ -2015,7 +2015,7 @@ class SnagHostApi {
     ;
   }
 
-  /// `custom` rewards: the plugin asks Dart (SnagFlutterApi.onCustomReward) first, then lets native report it.
+  /// `custom` rewards: native reserves the reward on Snag's servers, then asks Dart (SnagFlutterApi.onCustomReward).
   Future<bool> redeemReferralReward(ReferralRewardData reward) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.redeemReferralReward$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

@@ -257,33 +257,17 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
 
     override fun checkForInAppMessages() = Snag.checkForInAppMessages()
 
-    private var customRewardHandler = false
-
-    /** Custom rewards Dart has granted, waiting for the native redeem to report them. */
-    private val grantedRewards: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 
     override fun setHandlers(deepLink: Boolean, paywall: Boolean, notificationOpened: Boolean, purchase: Boolean, customReward: Boolean) {
         Snag.onDeepLink = if (deepLink) { url -> toDart { onDeepLink(url) }; true } else null
         Snag.onPaywallRequested = if (paywall) { placement -> toDart { onPaywallRequested(placement) } } else null
         Snag.onNotificationOpened = if (notificationOpened) { n -> toDart { onNotificationOpened(n.toData()) } } else null
         Snag.purchaseHandler = if (purchase) { p -> askDartToPurchase(p) } else null
-        customRewardHandler = customReward
-        // The native handler is synchronous and Dart's answer is async, so a reward Dart already granted is let through
-        // (and reported as redeemed); any other (the sheet's Redeem button) goes to Dart, then is redeemed again once
-        // Dart grants it.
-        Snag.referrals.onCustomReward = if (customReward) { reward ->
-            if (grantedRewards.remove(reward.id)) true else {
-                val api = flutterApi
-                if (api != null) scope.launch {
-                    val ok = runCatching { api.onCustomReward(reward.toData()) }.getOrDefault(false)
-                    if (!ok) return@launch
-                    grantedRewards.add(reward.id)
-                    try { Snag.referrals.redeem(reward, activity) } catch (e: Exception) {
-                        android.util.Log.w("Snag", "Couldn't report the custom reward: ${e.message}")
-                    } finally { grantedRewards.remove(reward.id) }
-                }
-                false
-            }
+        // The native SDK reserves the reward on Snag's servers, then waits here for Dart's answer.
+        Snag.referrals.onCustomReward = null
+        Snag.referrals.onCustomRewardAsync = if (customReward) { reward ->
+            val api = flutterApi
+            if (api == null) false else runCatching { api.onCustomReward(reward.toData()) }.getOrDefault(false)
         } else null
     }
 
@@ -333,13 +317,6 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
     override suspend fun redeemReferralReward(reward: ReferralRewardData): Boolean {
         val r = reward.toNative()
         if (!r.isRedeemable) return false
-        val api = flutterApi
-        if (r.kind == "custom" && customRewardHandler && api != null) {
-            // Ask Dart first; the native handler then lets this id through and Snag reports it as redeemed.
-            if (!api.onCustomReward(reward)) return false
-            grantedRewards.add(r.id)
-            try { return native { Snag.referrals.redeem(r, activity) } } finally { grantedRewards.remove(r.id) }
-        }
         return native { Snag.referrals.redeem(r, activity) }
     }
 
