@@ -1183,6 +1183,7 @@ protocol SnagHostApi {
   func setHandlers(deepLink: Bool, paywall: Bool, notificationOpened: Bool, purchase: Bool, customReward: Bool) throws
   func redeemOffer(idOrKey: String) async throws -> Bool
   func syncPurchases() async throws
+  func reportPurchase(productId: String, purchaseToken: String?, orderId: String?) async throws
   func referralInfo() async throws -> ReferralInfoData
   func claimReferral(code: String, source: ReferralSourceData) async throws -> ReferralClaimResultData
   /// True when `url` is a Snag referral link (then claimed in the background, or the sheet opens).
@@ -1886,6 +1887,25 @@ class SnagHostApiSetup {
       }
     } else {
       syncPurchasesChannel.setMessageHandler(nil)
+    }
+    let reportPurchaseChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.reportPurchase\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      reportPurchaseChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let productIdArg = args[0] as! String
+        let purchaseTokenArg: String? = nilOrValue(args[1])
+        let orderIdArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.reportPurchase(productId: productIdArg, purchaseToken: purchaseTokenArg, orderId: orderIdArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      reportPurchaseChannel.setMessageHandler(nil)
     }
     let referralInfoChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.snag_flutter.SnagHostApi.referralInfo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

@@ -1,5 +1,6 @@
 import Flutter
 import Snag
+import StoreKit
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -316,6 +317,15 @@ public final class SnagFlutterPlugin: NSObject, FlutterPlugin, SnagHostApi {
 
     func syncPurchases() async throws {
         try await awaitNative { done in Snag.syncPurchases(completion: done) }
+    }
+
+    // The purchase token and order id are Google Play's; the App Store's latest transaction for the product is the
+    // purchase the app just made.
+    func reportPurchase(productId: String, purchaseToken: String?, orderId: String?) async throws {
+        guard let transaction = await StoreKit.Transaction.latest(for: productId) else {
+            throw PigeonError(code: "no_transaction", message: "The App Store has no purchase of '\(productId)' on this device", details: nil)
+        }
+        try await awaitNative { done in Snag.report(transaction: transaction, completion: done) }
     }
 
     // MARK: Referrals

@@ -307,6 +307,9 @@ class SnagFlutterPlugin : FlutterPlugin, ActivityAware, SnagHostApi, PluginRegis
 
     override suspend fun syncPurchases() = await { Snag.syncPurchases(it) }
 
+    override suspend fun reportPurchase(productId: String, purchaseToken: String?, orderId: String?) =
+        await<Unit> { Snag.reportPurchase(purchaseToken ?: "", productId, orderId, it) }
+
     // --- referrals --------------------------------------------------------------------------------------------
 
     override suspend fun referralInfo(): ReferralInfoData = native { Snag.referrals.info() }.toData()

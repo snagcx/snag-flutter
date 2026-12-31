@@ -14,7 +14,7 @@ dependencies:
   snag_flutter:
     git:
       url: https://github.com/snagcx/snag-flutter.git
-      ref: 0.2.15
+      ref: 0.2.16
 ```
 
 - **Android:** set `minSdk = 26` in `android/app/build.gradle.kts`. The native SDK ships inside the plugin, so you
@@ -86,6 +86,20 @@ Snag.purchaseHandler = (p) async {
   return await myStore.buy(p);
 };
 ```
+
+If your app sells with its own store code (`in_app_purchase`, …), report each completed purchase so Snag links it
+to the current user right away instead of at the next session start:
+
+```dart
+await Snag.reportPurchase(
+  productId: purchase.productID,
+  purchaseToken: googlePlayPurchaseToken, // Android (Google Play); not needed on iOS
+  orderId: googlePlayOrderId,             // Android, optional
+);
+```
+
+On iOS Snag reads the App Store's latest transaction for the product. Snag never finishes, acknowledges or consumes
+a purchase: your app does. The call throws if the purchase couldn't be reported yet; the next sync tries again.
 
 ### Referrals
 

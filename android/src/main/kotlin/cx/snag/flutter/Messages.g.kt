@@ -1229,6 +1229,7 @@ interface SnagHostApi {
   fun setHandlers(deepLink: Boolean, paywall: Boolean, notificationOpened: Boolean, purchase: Boolean, customReward: Boolean)
   suspend fun redeemOffer(idOrKey: String): Boolean
   suspend fun syncPurchases()
+  suspend fun reportPurchase(productId: String, purchaseToken: String?, orderId: String?)
   suspend fun referralInfo(): ReferralInfoData
   suspend fun claimReferral(code: String, source: ReferralSourceData): ReferralClaimResultData
   /** True when `url` is a Snag referral link (then claimed in the background, or the sheet opens). */
@@ -2038,6 +2039,28 @@ interface SnagHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.syncPurchases()
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.snag_flutter.SnagHostApi.reportPurchase$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val productIdArg = args[0] as String
+            val purchaseTokenArg = args[1] as String?
+            val orderIdArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.reportPurchase(productIdArg, purchaseTokenArg, orderIdArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)

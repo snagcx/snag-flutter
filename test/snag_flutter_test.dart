@@ -270,6 +270,19 @@ void main() {
     expect(user.appAccountToken, 'tok');
   });
 
+  test('reportPurchase passes the product and the Google Play details through', () async {
+    await Snag.reportPurchase(productId: 'pro_annual', purchaseToken: 'tok_1', orderId: 'GPA.1');
+    expect(host.calls['reportPurchase'], ['pro_annual', 'tok_1', 'GPA.1']);
+    await Snag.reportPurchase(productId: 'pro_annual');
+    expect(host.calls['reportPurchase'], ['pro_annual', null, null]);
+  });
+
+  test('reportPurchase throws when the purchase could not be reported', () async {
+    host.failNext = PlatformException(code: 'network', message: 'offline');
+    await expectLater(Snag.reportPurchase(productId: 'pro_annual', purchaseToken: 'tok_1'),
+        throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'network')));
+  });
+
   test('native errors surface as PlatformException', () async {
     host.failNext = PlatformException(code: 'network', message: 'offline');
     await expectLater(Snag.identify('u'), throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'network')));

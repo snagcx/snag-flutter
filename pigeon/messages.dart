@@ -307,6 +307,8 @@ abstract class SnagHostApi {
   bool redeemOffer(String idOrKey);
   @async
   void syncPurchases();
+  @async
+  void reportPurchase(String productId, String? purchaseToken, String? orderId);
 
   // Referrals (Snag.referrals).
   @async

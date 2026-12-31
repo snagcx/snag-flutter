@@ -1926,6 +1926,23 @@ class SnagHostApi {
     ;
   }
 
+  Future<void> reportPurchase(String productId, String? purchaseToken, String? orderId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.reportPurchase$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[productId, purchaseToken, orderId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   Future<ReferralInfoData> referralInfo() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.snag_flutter.SnagHostApi.referralInfo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

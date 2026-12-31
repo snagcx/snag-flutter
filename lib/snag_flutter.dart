@@ -547,6 +547,17 @@ abstract final class Snag {
   /// Reports this user's current store purchases to Snag now (already-reported ones are skipped).
   static Future<void> syncPurchases() => _host.syncPurchases();
 
+  /// Reports a purchase your app just made with its own store code, so Snag links it to the current user right away
+  /// instead of at the next session start. Call it once the purchase has completed (not while it is pending).
+  ///
+  /// On iOS [productId] is enough: Snag reads the App Store's latest transaction for that product. On Android also
+  /// pass the Google Play [purchaseToken] (and [orderId] if you have it).
+  ///
+  /// Snag never finishes, acknowledges or consumes the purchase: your app does. Throws if it couldn't be reported
+  /// yet; the next sync tries again.
+  static Future<void> reportPurchase({required String productId, String? purchaseToken, String? orderId}) =>
+      _host.reportPurchase(productId, purchaseToken, orderId);
+
   /// Buy offers through your own stack (RevenueCat, …) instead of Snag's store call. Return true when the purchase
   /// completed.
   static set purchaseHandler(Future<bool> Function(SnagOfferPurchase purchase)? handler) {
