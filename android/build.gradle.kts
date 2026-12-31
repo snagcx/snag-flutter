@@ -1,5 +1,5 @@
 group = "cx.snag.flutter"
-version = "0.2.17"
+version = "0.2.18"
 
 buildscript {
     val kotlinVersion = "2.4.20"
@@ -22,7 +22,11 @@ rootProject.allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri(snagRepo) }
+        // The cx.snag group can come only from that directory, whatever other repositories the app declares.
+        exclusiveContent {
+            forRepository { maven { url = uri(snagRepo) } }
+            filter { includeGroup("cx.snag") }
+        }
     }
 }
 
@@ -77,5 +81,5 @@ kotlin {
 }
 
 dependencies {
-    implementation("cx.snag:snag-android:0.2.11")
+    implementation("cx.snag:snag-android:0.2.12")
 }

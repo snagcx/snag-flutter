@@ -1,5 +1,5 @@
 group = "cx.snag.flutter.ads"
-version = "0.2.17"
+version = "0.2.18"
 
 buildscript {
     val kotlinVersion = "2.4.20"
@@ -21,7 +21,7 @@ rootProject.allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri(snagRepo) }
+        maven { url = uri(snagRepo); content { includeGroup("cx.snag") } }
     }
 }
 
@@ -58,5 +58,5 @@ kotlin {
 
 dependencies {
     // Brings the com.google.android.gms.permission.AD_ID permission.
-    implementation("cx.snag:snag-ads:0.2.11")
+    implementation("cx.snag:snag-ads:0.2.12")
 }
